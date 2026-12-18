@@ -1512,7 +1512,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel stat">
 <div class="stat-label">Logs directory</div>
 <div class="stat-value mono" id="runtimeLogDir" style="font-size:10px;line-height:1.5;margin-top:9px;word-break:break-all">—</div>
-<div class="stat-note">access · gateway · llama-server · llama-model</div>
+<div class="stat-note" id="runtimeLogNote"></div>
 </div>
 </div>
 <div class="panel">
@@ -1886,6 +1886,7 @@ td { font-size:12.5px; line-height:1.5; }
         };
         let models = [], providers = [], requests = [], sessions = [], runtime = [], modelStats = [], loaded = new Set();
         let apiRouteDocs = [];
+        let providerKinds = [], providerTransports = [], connectorCatalog = [];
 
         // Per-user admin preferences live in the gateway DB, scoped by the
         // signed-in user. This in-memory mirror keeps synchronous call sites
@@ -2002,7 +2003,7 @@ td { font-size:12.5px; line-height:1.5; }
                 const sp = s.indexOf(' ');
                 return sp > 0 ? {method: s.slice(0, sp), path: s.slice(sp + 1)} : {method: 'GET', path: s};
             });
-            const methods = [...new Set(apiRouteDocs.map(r => r.method))].sort((a, b) => ['GET', 'POST', 'PATCH', 'DELETE'].indexOf(a) - ['GET', 'POST', 'PATCH', 'DELETE'].indexOf(b));
+            const methods = [...new Set(apiRouteDocs.map(r => r.method))];
             $('#apiMethod').innerHTML = methods.map(m => `<option>${esc(m)}</option>`).join('');
             renderApiPaths(); renderApiModels(); applyRouteBody();
         }
@@ -2041,6 +2042,9 @@ td { font-size:12.5px; line-height:1.5; }
 
         async function loadProviders() {
             const body = await ZCAdmin.providers.list();
+            const schema = body.schema || {};
+            providerKinds = schema.kinds || [];
+            providerTransports = schema.transports || [];
             providers = (body.providers || []).map(p => ({ id: p.id, name: p.name, kind: p.type, type: p.type, url: p.baseUrl || '', baseUrl: p.baseUrl || '', socket: p.socketPath || '', socketPath: p.socketPath || '', count: (p.models || []).length, models: p.models || [], enabled: !!p.enabled, transport: p.socketPath ? 'uds' : 'http', notes: '', source: p.source || 'db', authenticated: !!p.hasKey, apiKeyEnv: '', lastError: '', defaultContextLength: null, timeout: 0, providerEnabled: !!p.enabled }));
             renderProviders(); renderDashboard();
         }
@@ -2327,8 +2331,8 @@ td { font-size:12.5px; line-height:1.5; }
         }
 
         function providerForm(id) {
-            const p = id ? providers.find(x => x.id === id) : { id: '', kind: 'openai', url: 'https://api.example.com/v1', transport: 'http', notes: '', enabled: true };
-            openModal(id ? 'Edit provider' : 'Add provider', `<div class="form-grid"><div class="form-row"><label>PROVIDER ID</label><input class="field" id="pfId" value="${esc(p.id)}" ${id ? 'readonly' : ''}></div><div class="form-row"><label>KIND</label><select class="field" id="pfKind">${['ollama', 'llamacpp', 'openai', 'opencode'].map(k => `<option ${p.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div class="form-row"><label>TRANSPORT</label><select class="field" id="pfTransport">${['http', 'https', 'uds'].map(t => `<option ${p.transport === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="form-row"><label>TIMEOUT (MS)</label><input class="field" id="pfTimeout" type="number" value="${p.timeout || 600000}"></div><div class="form-row full"><label>BASE URL</label><input class="field mono" id="pfUrl" value="${esc(p.url)}"></div><div class="form-row"><label>API KEY (OPTIONAL)</label><input class="field mono" id="pfApiKey" type="password" placeholder="Stored encrypted in the gateway database"></div><div class="form-row"><label>DEFAULT CONTEXT TOKENS</label><input class="field" id="pfContext" type="number" min="1" value="${p.defaultContextLength || ''}"></div><div class="form-row full"><label>NOTES</label><input class="field" id="pfNotes" value="${esc(p.notes)}"></div><div class="form-row full"><label><input type="checkbox" id="pfEnabled" ${p.enabled ? 'checked' : ''}> Enabled</label></div></div>`,
+            const p = id ? providers.find(x => x.id === id) : { id: '', kind: providerKinds[0] || '', url: '', transport: providerTransports[0] || '', notes: '', enabled: true };
+            openModal(id ? 'Edit provider' : 'Add provider', `<div class="form-grid"><div class="form-row"><label>PROVIDER ID</label><input class="field" id="pfId" value="${esc(p.id)}" ${id ? 'readonly' : ''}></div><div class="form-row"><label>KIND</label><select class="field" id="pfKind">${providerKinds.map(k => `<option ${p.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div class="form-row"><label>TRANSPORT</label><select class="field" id="pfTransport">${providerTransports.map(t => `<option ${p.transport === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="form-row"><label>TIMEOUT (MS)</label><input class="field" id="pfTimeout" type="number" value="${p.timeout || 600000}"></div><div class="form-row full"><label>BASE URL</label><input class="field mono" id="pfUrl" value="${esc(p.url)}"></div><div class="form-row"><label>API KEY (OPTIONAL)</label><input class="field mono" id="pfApiKey" type="password" placeholder="Stored encrypted in the gateway database"></div><div class="form-row"><label>DEFAULT CONTEXT TOKENS</label><input class="field" id="pfContext" type="number" min="1" value="${p.defaultContextLength || ''}"></div><div class="form-row full"><label>NOTES</label><input class="field" id="pfNotes" value="${esc(p.notes)}"></div><div class="form-row full"><label><input type="checkbox" id="pfEnabled" ${p.enabled ? 'checked' : ''}> Enabled</label></div></div>`,
                 [{ label: id ? 'Save provider' : 'Create provider', cls: 'green', fn: () => saveProvider(id) }]);
         }
 
@@ -2371,6 +2375,7 @@ td { font-size:12.5px; line-height:1.5; }
             $('#runtimeState').textContent = runtime.length ? reachable + '/' + runtime.length + ' reachable' : '—';
             $('#runtimeState').className = 'tag ' + (reachable === runtime.length && runtime.length ? 'green' : runtime.length ? 'amber' : '');
             $('#runtimeLastRead').textContent = new Date().toLocaleTimeString();
+            $('#runtimeLogNote').textContent = [...new Set(runtime.map(r => r.kind).filter(Boolean))].join(' · ') || 'From GET /admin/runtime';
             if (state.system && state.system.logs) {
                 $('#runtimeLogDir').textContent = state.system.logs.dir || '—';
                 $('#dashLogDir').textContent = state.system.logs.dir || '—';
@@ -3036,12 +3041,12 @@ td { font-size:12.5px; line-height:1.5; }
             } catch (e) { box.innerHTML = 'Failed: ' + esc(e.message); }
         }
 
-        // Connectors: status, connect/disconnect, who uses which.
-        const AY_CONNECTOR_FIELDS = {
-            'facebook-ads': ['accessToken', 'adAccountId'],
-            messenger: ['pageAccessToken', 'pageId', 'verifyToken', 'appSecret'],
-            whatsapp: ['accessToken', 'phoneNumberId', 'verifyToken', 'appSecret'],
-        };
+        // Connectors: status, connect/disconnect, who uses which. Credential
+        // fields come from the API catalog (lib/connectors/registry.js).
+        function connectorFields(name) {
+            const def = connectorCatalog.find(c => c.name === name);
+            return def && Array.isArray(def.credentialFields) ? def.credentialFields : [];
+        }
         async function loadAyConnectors() {
             const box = $('#ayConnectorsBox'); if (!box) return;
             box.innerHTML = 'Loading…';
@@ -3049,8 +3054,9 @@ td { font-size:12.5px; line-height:1.5; }
                 const [list, usage] = await Promise.all([
                     ZCAdmin.connectors.list(), ZCAdmin.connectors.usage(),
                 ]);
+                connectorCatalog = list.catalog || [];
                 const cards = (list.connectors || []).map(c => {
-                    const fields = AY_CONNECTOR_FIELDS[c.name] || [];
+                    const fields = connectorFields(c.name);
                     return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
                         '<div class="panel-title">' + esc(c.name) + '</div>' +
                         '<div class="item-sub">' + (c.connected ? 'Connected (shared/admin)' : 'Not connected') +
@@ -3078,7 +3084,7 @@ td { font-size:12.5px; line-height:1.5; }
                 $$('[data-ay-conn-connect]').forEach(b => b.onclick = async () => {
                     const name = b.dataset.ayConnConnect;
                     const credentials = {};
-                    for (const f of AY_CONNECTOR_FIELDS[name] || []) {
+                    for (const f of connectorFields(name)) {
                         const el = document.getElementById('ay-conn-' + name + '-' + f);
                         if (el && el.value.trim()) credentials[f] = el.value.trim();
                     }

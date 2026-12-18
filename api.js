@@ -77,6 +77,8 @@ const {
   buildEnvProviders,
   mergeProviders,
   unionModelRows,
+  PROVIDER_TYPES,
+  PROVIDER_TRANSPORTS,
 } = require("./provider/provider-admin/provider-admin");
 // Default provider: DB flag > env DEFAULT_PROVIDER > priority order.
 const {
@@ -3917,7 +3919,14 @@ function createHttpHandler() {
       // appear anywhere.
       if (req.method === "GET" && url.pathname === "/api/admin/providers") {
         if (!requireAdmin()) return;
-        sendJson(res, 200, state.providerAdmin.listProviders());
+        const listed = state.providerAdmin.listProviders();
+        sendJson(res, 200, {
+          ...listed,
+          schema: {
+            kinds: Array.from(PROVIDER_TYPES),
+            transports: Array.from(PROVIDER_TRANSPORTS),
+          },
+        });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/admin/providers") {

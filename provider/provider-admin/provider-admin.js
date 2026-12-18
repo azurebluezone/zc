@@ -74,6 +74,10 @@ const PROVIDER_TYPES = new Set([
   "llamacpp",
   "opencode",
 ]);
+// Wire transports the provider admin accepts: URL-based http/https plus a
+// local Unix domain socket (socketPath). Served to the panel through the
+// providers API so the HTML never carries its own copy.
+const PROVIDER_TRANSPORTS = Object.freeze(["http", "https", "uds"]);
 const MAX_SAFE_ERROR_CHARS = 500;
 
 // ─── Env helpers ─────────────────────────────────────────────────────
@@ -1112,4 +1116,5 @@ module.exports = {
   loadDbProviders,
   PROVIDER_ID_RE,
   PROVIDER_TYPES,
+  PROVIDER_TRANSPORTS,
 };
