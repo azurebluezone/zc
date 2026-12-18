@@ -44,7 +44,7 @@ mkdir -p "$UNIT_DIR" "$LOG_DIR"
 # a missing one makes systemd fail the mount namespace. Create the operator
 # state dirs here (outside the unit's read-only home) so the launcher can link
 # them into dist/ instead of letting the app create a second copy under dist/.
-for state_dir in data logs cache locks .zombiecoder .missionbarisal; do
+for state_dir in data logs cache locks .zombiecoder .zombie; do
   mkdir -p "$ROOT/$state_dir"
 done
 
@@ -86,7 +86,7 @@ ProtectSystem=full
 ProtectHome=read-only
 # dist/ is the runtime; the mutable operator state lives in the checkout and
 # is linked into dist/ by the launcher. Both locations must stay writable.
-ReadWritePaths=$ROOT/dist $ROOT/data $ROOT/logs $ROOT/cache $ROOT/.zombiecoder $ROOT/.missionbarisal $ROOT/skills
+ReadWritePaths=$ROOT/dist $ROOT/data $ROOT/logs $ROOT/cache $ROOT/.zombiecoder $ROOT/.zombie $ROOT/skills
 # ProtectKernelModules=true is deliberately absent: in a *user* unit it makes
 # systemd abort the exec (status=218/CAPABILITIES). Verified 2026-09-30.
 ProtectControlGroups=true

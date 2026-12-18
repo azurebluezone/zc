@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZombieCoder — Live Module Catalog</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-alt: #eef2f6;
+  --text: #17212b;
+  --muted: #556370;
+  --line: #d7dee5;
+  --accent: #0b6bcb;
+  --accent-strong: #084f96;
+  --danger: #b42318;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+a { color: var(--accent); }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 700; text-decoration: none; color: var(--text); }
+.nav { display: flex; gap: 16px; font-size: 0.95rem; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+section { margin-top: 28px; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); margin: 0 0 6px; }
+h2 { font-size: 1.25rem; margin: 0 0 10px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) 1fr;
+  gap: 20px;
+  align-items: center;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.count {
+  font-size: clamp(3rem, 9vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+}
+.count-label { font-size: 0.9rem; color: var(--muted); }
+.areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.area-card {
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.area-card strong { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.panel {
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+input[type="search"], input[type="text"] {
+  flex: 1 1 260px;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+button {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: var(--accent-strong); }
+button:disabled { opacity: 0.6; cursor: wait; }
+button.secondary { background: var(--surface-alt); color: var(--text); border-color: var(--line); }
+button.secondary:hover { background: #e1e7ee; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chips button { min-height: 34px; padding: 5px 10px; font-size: 0.85rem; font-weight: 500; }
+.list { display: grid; gap: 8px; margin-top: 14px; }
+.module-item, .server-item, .answer-box {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.module-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; color: var(--muted); word-break: break-word; }
+.desc { margin-top: 4px; font-size: 0.92rem; }
+.error { color: var(--danger); font-weight: 600; }
+.answer-box { margin-top: 12px; white-space: pre-wrap; }
+.match-list { margin: 8px 0 0; padding-left: 18px; font-size: 0.92rem; }
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+@media (max-width: 640px) {
+  .hero { grid-template-columns: 1fr; }
+  main { padding: 18px 14px 48px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">ZombieCoder</a>
+  <nav class="nav" aria-label="Primary">
+    <a href="/">Home</a>
+    <a href="/chat">Chat</a>
+    <a href="/modules" aria-current="page">Modules</a>
+  </nav>
+</header>
+<main>
+  <h1>Live Module Catalog</h1>
+  <p class="muted">Counts and module details come directly from the running gateway scan.</p>
+
+  <section aria-labelledby="overview-title">
+    <h2 id="overview-title" class="sr-only">Catalog overview</h2>
+    <div class="hero">
+      <div>
+        <div id="total-count" class="count" aria-live="polite">...</div>
+        <div class="count-label">JavaScript source modules in the live catalog</div>
+      </div>
+      <div>
+        <p id="catalog-status" class="muted">Loading live catalog.</p>
+        <div id="area-grid" class="areas" aria-label="Module areas"></div>
+        <button id="retry-catalog" class="secondary" type="button" hidden>Retry catalog</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="asks-title">
+    <h2 id="asks-title">Talk with the modules</h2>
+    <p class="muted">Ask about a module name or area; answers are grounded in the live catalog metadata.</p>
+    <form id="ask-form" class="row">
+      <label class="sr-only" for="ask-input">Question about modules</label>
+      <input id="ask-input" name="question" type="text" maxlength="500" autocomplete="off" placeholder="Example: how does session authentication work?" required>
+      <button id="ask-button" type="submit">Ask</button>
+    </form>
+    <div class="chips" aria-label="Suggested questions">
+      <button class="secondary" type="button" data-question="session authentication">session authentication</button>
+      <button class="secondary" type="button" data-question="workspace shared interface">workspace shared interface</button>
+      <button class="secondary" type="button" data-question="schema compiler">schema compiler</button>
+      <button class="secondary" type="button" data-question="tool loop execution">tool loop execution</button>
+      <button class="secondary" type="button" data-question="mcp registry">mcp registry</button>
+    </div>
+    <div id="ask-result" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="registry-title">
+    <h2 id="registry-title">Public MCP registry</h2>
+    <p id="registry-status" class="muted">Loading registry.</p>
+    <div id="registry-list" class="list"></div>
+    <div id="registry-tools"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="modules-title">
+    <h2 id="modules-title">All modules</h2>
+    <div class="row">
+      <label class="sr-only" for="module-filter">Filter modules</label>
+      <input id="module-filter" type="search" placeholder="Filter by module name, path, area or description" autocomplete="off">
+    </div>
+    <p id="module-count-note" class="muted"></p>
+    <div id="module-list" class="list"></div>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  var catalog = null;
+  var catalogRequest = null;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function setStatus(node, text, isError) {
+    node.textContent = text;
+    node.className = isError ? "error" : "muted";
+  }
+
+  function renderAreas(areas) {
+    var grid = document.getElementById("area-grid");
+    grid.replaceChildren();
+    (areas || []).forEach(function (area) {
+      var card = el("div", "area-card");
+      card.appendChild(el("strong", "", String(area.files)));
+      card.appendChild(el("span", "muted", area.name));
+      grid.appendChild(card);
+    });
+  }
+
+  function renderModules() {
+    var list = document.getElementById("module-list");
+    var note = document.getElementById("module-count-note");
+    if (!catalog) {
+      list.replaceChildren();
+      note.textContent = "";
+      return;
+    }
+    var query = document.getElementById("module-filter").value.trim().toLowerCase();
+    var items = catalog.modules.filter(function (mod) {
+      if (!query) return true;
+      return (mod.name + " " + mod.path + " " + mod.area + " " + mod.description).toLowerCase().indexOf(query) !== -1;
+    });
+    list.replaceChildren();
+    note.textContent = "Showing " + items.length + " of " + catalog.totalModules + " modules.";
+    if (items.length === 0) {
+      list.appendChild(el("p", "muted", "No modules match this filter."));
+      return;
+    }
+    var fragment = document.createDocumentFragment();
+    items.forEach(function (mod) {
+      var item = el("div", "module-item");
+      var head = el("div", "module-head");
+      head.appendChild(el("strong", "", mod.name));
+      head.appendChild(el("span", "badge", mod.area));
+      head.appendChild(el("span", "path", mod.path));
+      item.appendChild(head);
+      item.appendChild(el("div", "desc", mod.description));
+      fragment.appendChild(item);
+    });
+    list.appendChild(fragment);
+  }
+
+  function loadCatalog() {
+    if (catalogRequest) return;
+    var status = document.getElementById("catalog-status");
+    var retry = document.getElementById("retry-catalog");
+    retry.hidden = true;
+    setStatus(status, "Loading live catalog.", false);
+    catalogRequest = fetch("/api/modules", { headers: { accept: "application/json" } })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok || !body.ok) throw new Error(body.error || ("HTTP " + res.status));
+          return body;
+        });
+      })
+      .then(function (data) {
+        catalog = data;
+        document.getElementById("total-count").textContent = String(data.totalModules);
+        renderAreas(data.areas);
+        renderModules();
+        setStatus(status, "Live scan generated at " + data.generatedAt + ".", false);
+      })
+      .catch(function (err) {
+        document.getElementById("total-count").textContent = "n/a";
+        setStatus(status, "Catalog unavailable: " + err.message, true);
+        retry.hidden = false;
+      })
+      .finally(function () {
+        catalogRequest = null;
+      });
+  }
+
+  function renderRegistry(data) {
+    var status = document.getElementById("registry-status");
+    var list = document.getElementById("registry-list");
+    var toolsBox = document.getElementById("registry-tools");
+    list.replaceChildren();
+    toolsBox.replaceChildren();
+    var servers = Array.isArray(data.servers) ? data.servers : [];
+    var tools = Array.isArray(data.tools) ? data.tools : [];
+    setStatus(status, servers.length + " registered server" + (servers.length === 1 ? "" : "s") + ", " + tools.length + " registered tool" + (tools.length === 1 ? "" : "s") + ".", false);
+    if (servers.length === 0) {
+      list.appendChild(el("p", "muted", "No external MCP servers are registered."));
+    }
+    servers.forEach(function (server) {
+      var item = el("div", "server-item");
+      var head = el("div", "module-head");
+      head.appendChild(el("strong", "", server.name));
+      head.appendChild(el("span", "badge", server.transport));
+      head.appendChild(el("span", "badge", server.status));
+      item.appendChild(head);
+      item.appendChild(el("div", "path", server.url || ""));
+      item.appendChild(el("div", "desc", "Tools: " + String(server.tools) + (server.lastSeen ? " | Last seen: " + server.lastSeen : "")));
+      if (server.error) item.appendChild(el("div", "error", server.error));
+      list.appendChild(item);
+    });
+    if (tools.length) {
+      var heading = el("h3", "", "Registered tools");
+      heading.style.fontSize = "1rem";
+      toolsBox.appendChild(heading);
+      var ul = el("ul", "match-list");
+      tools.forEach(function (tool) {
+        ul.appendChild(el("li", "", tool.serverName + ": " + tool.name));
+      });
+      toolsBox.appendChild(ul);
+    }
+  }
+
+  function loadRegistry() {
+    var status = document.getElementById("registry-status");
+    setStatus(status, "Loading registry.", false);
+    fetch("/api/mcp-registry", { headers: { accept: "application/json" } })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok || !body.ok) throw new Error(body.error || ("HTTP " + res.status));
+          return body;
+        });
+      })
+      .then(renderRegistry)
+      .catch(function (err) {
+        setStatus(status, "Registry unavailable: " + err.message, true);
+      });
+  }
+
+  function renderAnswer(data) {
+    var box = document.getElementById("ask-result");
+    box.replaceChildren();
+    var answer = el("div", "answer-box", data.answer || "");
+    box.appendChild(answer);
+    if (Array.isArray(data.matches) && data.matches.length) {
+      var list = el("ul", "match-list");
+      data.matches.forEach(function (mod) {
+        list.appendChild(el("li", "", mod.path + " [" + mod.area + "] " + mod.description));
+      });
+      box.appendChild(list);
+    }
+  }
+
+  function ask(question) {
+    var button = document.getElementById("ask-button");
+    var box = document.getElementById("ask-result");
+    button.disabled = true;
+    box.replaceChildren(el("p", "muted", "Checking the live catalog."));
+    fetch("/api/modules/ask", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ question: question })
+    })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok || !body.ok) throw new Error(body.error || ("HTTP " + res.status));
+          return body;
+        });
+      })
+      .then(renderAnswer)
+      .catch(function (err) {
+        box.replaceChildren(el("p", "error", "Question failed: " + err.message));
+      })
+      .finally(function () {
+        button.disabled = false;
+      });
+  }
+
+  document.getElementById("ask-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var input = document.getElementById("ask-input");
+    var question = input.value.trim();
+    if (!question) {
+      input.focus();
+      return;
+    }
+    ask(question);
+  });
+
+  document.querySelectorAll("[data-question]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var question = button.getAttribute("data-question") || "";
+      document.getElementById("ask-input").value = question;
+      ask(question);
+    });
+  });
+
+  document.getElementById("module-filter").addEventListener("input", renderModules);
+  document.getElementById("retry-catalog").addEventListener("click", loadCatalog);
+
+  loadCatalog();
+  loadRegistry();
+})();
+</script>
+</body>
+</html>

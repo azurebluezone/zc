@@ -900,13 +900,12 @@ function createProviderAdmin(opts) {
       // An env-declared model is a user promise, not a cache entry: a
       // partial or transient live /models response must never delete it
       // (modules/provider-models.js). Env-mirror rows therefore hand their
-      // own list in as envModels; a custom provider's env list is a strict
-      // allowlist, so discovery may not expand it. Admin rows stay purely
-      // discovery-driven.
+      // own list in as envModels; discovery still appends every live model
+      // so the catalog covers the whole upstream /models list. Admin rows
+      // stay purely discovery-driven.
       const envMirror = row.source === "env" ? before : [];
       const reconciled = reconcileModels(p.models, live, {
         envModels: envMirror,
-        strict: envMirror.length > 0 && custom.isCustomId(id),
       });
       const after = reconciled.map((m) => apiModelName(m));
       const added = after.filter((n) => !before.includes(n));

@@ -135,6 +135,9 @@ function boot({ db, providers, agents }) {
     dbProvidersLoaded: dbProviders.length,
     prioritiesNormalized: normalized.changed,
     servedModels: served,
+    agentsMapped: agentSeed.agentProviders ? agentSeed.agentProviders.mapped : 0,
+    agentsUpdated: agentSeed.agentProviders ? agentSeed.agentProviders.updated : 0,
+    agentsUnresolved: agentSeed.agentProviders ? agentSeed.agentProviders.unresolved : 0,
     agentsSeeded: agentSeed.agents,
     rulesSeeded: agentSeed.rules,
   };

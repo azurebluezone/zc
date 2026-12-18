@@ -147,8 +147,10 @@ async function execute(call, ctx) {
   }
 }
 
-function createExecutor() {
-  return { execute };
+function createExecutor(defaultCtx) {
+  return {
+    execute: (call, ctx) => execute(call, ctx || defaultCtx || {}),
+  };
 }
 
 module.exports = {

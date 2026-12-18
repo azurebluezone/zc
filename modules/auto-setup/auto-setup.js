@@ -1,79 +1,48 @@
-// Phase X: auto-setup (P2 gap #10).
-//
-// The old gateway created `.missionbarisal/` at load time with five JSON
-// files (version / MCP config / vscode / jetbrains / editor config). This
-// module is the fresh implementation for the thin gateway, in the repo's
-// `createX` factory style (modules/user-cache, modules/context-pack).
-//
-// Shape: `createAutoSetup({ projectDir, identity, appUrl, port, udsPath,
-// tools })` returns the five named functions from the gap row —
-// `autoSetupConfig()` / `ensureDir()` / `readJSONSafe()` /
-// `writeJSONSafe()` / `printSetupReport()` — plus `setupDir`. The three
-// path/JSON helpers are also exported at module level with the old
-// signatures; the other two only make sense with a bound project dir, so
-// they exist on the factory result only.
-//
-// What the old code did, and what changed (reasons in document/phase/
-// PHASE-X-AUTO-SETUP.md):
-//   - WHEN: boot-time, right after the "paths" boot step. The old code ran
-//     at module load; the thin gateway runs it as a boot step so a failure
-//     is reported and boot continues, never crashes.
-//   - WHERE: under the env-aware project root (resolveRuntimePaths
-//     APP_ROOT), never the checkout unconditionally — a test gateway with
-//     APP_ROOT pointed at a temp dir must write its config there, not
-//     into the live repo.
-//   - IDEMPOTENCE: the old code rewrote every file on every boot with a
-//     fresh `lastUpdated`, so the bytes changed each run. Generated content
-//     here is a pure function of (identity, origin, socket, tools) — no
-//     timestamps anywhere — and a file whose content is already identical
-//     is never rewritten. A second boot leaves every byte and mtime alone.
-//   - SAFETY: an existing file is read-merged, never clobbered — the
-//     user's own keys win, missing defaults are added. One exception:
-//     deployment facts the gateway owns (origin, socket path, product
-//     identity, tool list) refresh on every run, or the file would lie
-//     about the deployment after a port change. A corrupt existing
-//     file is reported and left untouched (the old code overwrote it with
-//     merged defaults, destroying the user's data). A setup dir that
-//     resolves outside the project dir (symlink escape) refuses everything.
-//   - CONTENTS: version comes from identity.json (never hardcoded);
-//     ports/URLs come from env only; no secrets and no real model names
-//     ever land in a generated file (alias only — the auth block names the
-//     scheme and the env-var name, never a value).
 "use strict";
+
+// Auto-setup: create or merge `.zombie/` under the project root.
+//
+// Every generated file follows the official MCP configuration schema of
+// its client. The gateway owns only its own server entry; other servers a
+// user added are preserved on every run.
+//
+// Sources (checked 2026-12-18):
+//   VS Code   https://code.visualstudio.com/docs/copilot/reference/mcp-configuration
+//             root `servers`, remote entry `{ "type": "http", "url": ... }`
+//   Cursor    https://cursor.com/docs/context/mcp
+//             root `mcpServers`, remote entry `{ "url": ... }`
+//   Claude    https://code.claude.com/docs/en/mcp
+//             root `mcpServers`, remote entry `{ "type": "http", "url": ... }`
+//   JetBrains https://www.jetbrains.com/help/ai-assistant/mcp.html
+//             root `mcpServers`, remote entry `{ "url": ... }`
 
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { DEFAULTS, assertPathInside } = require("../../lib/env");
 
-const SETUP_DIR_NAME = ".missionbarisal";
+const SETUP_DIR_NAME = ".zombie";
 const CONFIG_FILES = [
   "version.json",
-  "mcp-config.json",
+  "mcp.json",
   "vscode.json",
+  "claude.json",
   "jetbrains.json",
-  "editor-config.json",
 ];
 
-// Tool names the thin gateway's MCP path can actually execute today:
-// get_working_dir (executeWsMcpTool) plus the two builtin tools. The old
-// list of 15 named tools the old gateway's full MCP server offered; most
-// of them have no MCP surface in the thin gateway yet (read_ssot /
-// get_memory / agent_mission / agent_single / grep / glob do not exist as
-// tools here, and read_file / write_file / list_directory / terminal /
-// delete_file / rename_file / set_working_dir are /api/connect actions or
-// dispatcher names, not MCP tools served by this gateway). Listing them
-// would claim a surface that does not exist. When a real MCP catalog
-// lands, the caller passes it in `opts.tools` — this list is never edited
-// by hand to add a name the gateway cannot run.
 const DEFAULT_TOOLS = Object.freeze([
-  "get_working_dir",
-  "get_time",
+  "read",
+  "write",
+  "shell",
+  "graph",
+  "global_graph",
+  "investigation",
   "calculate",
+  "get_time",
 ]);
 
-const MIN_ENGINE_VERSION = "18.0.0";
 const MCP_TIMEOUT_MS = 300000;
+const SERVER_NAME = "zombiecoder";
 
 function clean(value) {
   if (value === undefined || value === null) return "";
@@ -132,17 +101,6 @@ function deepEqual(a, b) {
   return false;
 }
 
-// Deep merge: `existing` wins on every conflict (a user's edit is never
-// overwritten); keys missing from `existing` are filled from `defaults`.
-// Plain objects recurse; arrays and scalars are taken whole from
-// `existing`. The result is deterministic for the same inputs, so a
-// second run merges to the same bytes.
-//
-// One exception: OWNED_PATHS below. Those leaves are deployment facts the
-// gateway owns (origin, socket path, product identity, tool list) — a
-// stale value there would lie about the deployment, so the default
-// refreshes them on every run. Everything else (agentMode, autoConnect,
-// timeout, and any key the user added) stays with the user.
 function mergeExisting(existing, defaults) {
   if (!isPlainObject(existing) || !isPlainObject(defaults)) return existing;
   const out = {};
@@ -176,43 +134,19 @@ function writePath(obj, keys, value) {
   return true;
 }
 
-// Leaves the gateway owns and refreshes on every run (see mergeExisting).
-// Each entry is a key path; a key may itself contain dots
-// ("mission-barisal.serverUrl" is one key, not two levels).
+// Leaves the gateway owns and refreshes on every run. Other servers in the
+// same file belong to the user and survive the merge.
 const OWNED_PATHS = Object.freeze({
-  "version.json": [
-    ["version"],
-    ["name"],
-    ["description"],
-    ["author"],
-  ],
-  "mcp-config.json": [
-    ["name"],
-    ["transport", "socket"],
-    ["endpoints", "http"],
-    ["endpoints", "uds"],
-    ["endpoints", "ws"],
-    ["tools"],
-  ],
-  "vscode.json": [
-    ["settings", "mission-barisal.serverUrl"],
-    ["settings", "mission-barisal.udsPath"],
-  ],
-  "jetbrains.json": [
-    ["settings", "mission-barisal.serverUrl"],
-    ["settings", "mission-barisal.udsPath"],
-  ],
-  "editor-config.json": [
-    ["global", "serverUrl"],
-    ["global", "udsPath"],
-  ],
+  "version.json": [["version"], ["name"], ["description"], ["author"]],
+  "mcp.json": [["mcpServers", SERVER_NAME]],
+  "vscode.json": [["servers", SERVER_NAME]],
+  "claude.json": [["mcpServers", SERVER_NAME]],
+  "jetbrains.json": [["mcpServers", SERVER_NAME]],
 });
 
 function serialize(data) {
   return JSON.stringify(data, null, 2) + "\n";
 }
-
-// ─── Module-level helpers (old signatures) ─────────────────────────
 
 function ensureDir(dirPath) {
   try {
@@ -252,7 +186,7 @@ function writeJSONSafe(filePath, data) {
   let serialized;
   try {
     serialized = serialize(data);
-  } catch (err) {
+  } catch (_) {
     return false;
   }
   try {
@@ -270,7 +204,7 @@ function writeJSONSafe(filePath, data) {
       try {
         fs.rmSync(tmp, { force: true });
       } catch (_) {
-        // Best effort only; the rename either happened or it did not.
+        // Best effort only.
       }
       throw err;
     }
@@ -279,8 +213,6 @@ function writeJSONSafe(filePath, data) {
     return false;
   }
 }
-
-// ─── Factory ───────────────────────────────────────────────────────
 
 function createAutoSetup(opts) {
   const o = opts || {};
@@ -294,14 +226,7 @@ function createAutoSetup(opts) {
     o.port !== undefined ? o.port : process.env.PORT || DEFAULTS.PORT,
   );
   const publicOrigin = readPublicOrigin(o.appUrl, port);
-  const wsOrigin = publicOrigin
-    .replace(/^http:/, "ws:")
-    .replace(/^https:/, "wss:");
-  const udsPath =
-    clean(o.udsPath) || path.join(projectDir, DEFAULTS.UDS);
-  const tools = Array.isArray(o.tools) && o.tools.length > 0
-    ? o.tools.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim())
-    : DEFAULT_TOOLS.slice();
+  const mcpUrl = publicOrigin + "/mcp";
 
   const product = (identity && clean(identity.product)) || "ZombieCoder";
   const version = (identity && clean(identity.version)) || "";
@@ -317,62 +242,30 @@ function createAutoSetup(opts) {
         name: product,
         description: tagline,
         author: organization,
-        compatibleEditors: ["vscode", "jetbrains", "cursor"],
-        minEngineVersion: MIN_ENGINE_VERSION,
       },
-      "mcp-config.json": {
-        name: product,
-        transport: { type: "uds", socket: udsPath },
-        endpoints: {
-          http: publicOrigin,
-          uds: udsPath,
-          ws: wsOrigin,
+      "mcp.json": {
+        mcpServers: {
+          [SERVER_NAME]: { url: mcpUrl },
         },
-        auth: {
-          type: "bearer",
-          header: "Authorization",
-          keyEnv: "ADMIN_API_KEY",
-        },
-        tools: tools.slice(),
-        timeout: MCP_TIMEOUT_MS,
       },
       "vscode.json": {
-        editor: "vscode",
-        settings: {
-          "mission-barisal.serverUrl": publicOrigin,
-          "mission-barisal.udsPath": udsPath,
-          "mission-barisal.agentMode": "mission",
+        servers: {
+          [SERVER_NAME]: { type: "http", url: mcpUrl },
+        },
+      },
+      "claude.json": {
+        mcpServers: {
+          [SERVER_NAME]: { type: "http", url: mcpUrl },
         },
       },
       "jetbrains.json": {
-        editor: "jetbrains",
-        settings: {
-          "mission-barisal.serverUrl": publicOrigin,
-          "mission-barisal.udsPath": udsPath,
-          "mission-barisal.agentMode": "mission",
-        },
-      },
-      "editor-config.json": {
-        version: "1.0",
-        global: {
-          serverUrl: publicOrigin,
-          udsPath,
-          agentMode: "mission",
-          autoConnect: true,
-        },
-        editors: {
-          vscode: { transport: ["http", "uds", "ws"] },
-          jetbrains: { transport: ["http", "uds"] },
-          cursor: { transport: ["http", "ws"] },
+        mcpServers: {
+          [SERVER_NAME]: { url: mcpUrl },
         },
       },
     };
   }
 
-  // Refuse to write when the setup dir resolves outside the project dir
-  // (a symlinked .missionbarisal pointing elsewhere). Returns an error
-  // string, or "" when the dir is safe. The dir is created first so its
-  // realpath can be checked; a refusal leaves the (empty) dir behind.
   function checkSetupDir() {
     const made = ensureDir(setupDir);
     if (made.error) return "cannot create setup dir: " + made.error;
@@ -393,26 +286,14 @@ function createAutoSetup(opts) {
     return "";
   }
 
-  // Create or update all five config files. Never throws: every outcome
-  // is a result entry, and a failure in one file never stops the others.
   function autoSetupConfig() {
     const results = [];
     const dirExisted = fs.existsSync(setupDir);
     const refusal = checkSetupDir();
     if (refusal) {
-      results.push({
-        type: "dir",
-        path: setupDir,
-        action: "refused",
-        error: refusal,
-      });
+      results.push({ type: "dir", path: setupDir, action: "refused", error: refusal });
       for (const name of CONFIG_FILES) {
-        results.push({
-          type: "file",
-          name,
-          action: "refused",
-          error: refusal,
-        });
+        results.push({ type: "file", name, action: "refused", error: refusal });
       }
       return results;
     }
@@ -425,13 +306,11 @@ function createAutoSetup(opts) {
     for (const filename of CONFIG_FILES) {
       const filePath = path.join(setupDir, filename);
       const defaultData = wanted[filename];
-      let existingRaw = null;
-      let existing = undefined;
+      let existing;
       let corrupt = false;
       try {
         if (fs.existsSync(filePath)) {
-          existingRaw = fs.readFileSync(filePath, "utf8");
-          existing = JSON.parse(existingRaw);
+          existing = JSON.parse(fs.readFileSync(filePath, "utf8"));
         }
       } catch (_) {
         corrupt = true;
@@ -447,11 +326,7 @@ function createAutoSetup(opts) {
       }
       if (existing === undefined) {
         const ok = writeJSONSafe(filePath, defaultData);
-        results.push({
-          type: "file",
-          name: filename,
-          action: ok ? "created" : "create-failed",
-        });
+        results.push({ type: "file", name: filename, action: ok ? "created" : "create-failed" });
         continue;
       }
       if (!isPlainObject(existing)) {
@@ -473,33 +348,17 @@ function createAutoSetup(opts) {
         continue;
       }
       const ok = writeJSONSafe(filePath, merged);
-      results.push({
-        type: "file",
-        name: filename,
-        action: ok ? "updated" : "update-failed",
-      });
+      results.push({ type: "file", name: filename, action: ok ? "updated" : "update-failed" });
     }
     return results;
   }
 
-  // Report format (same shape as the old one: banner + OS/Root/Host +
-  // legend + one line per item + summary). Returns the counts so tests
-  // can assert on them without parsing stdout.
   function printSetupReport(results) {
     const counts = { created: 0, updated: 0, unchanged: 0, failed: 0 };
     console.log("\n=== AUTO-SETUP REPORT ===");
     console.log("  Time: " + new Date().toISOString());
-    console.log(
-      "  OS:",
-      os.platform(),
-      "| Root:",
-      projectDir,
-      "| Host:",
-      os.hostname(),
-    );
-    console.log(
-      "  Legend: [+] created  [ ] unchanged  [~] updated  [!] failed",
-    );
+    console.log("  OS:", os.platform(), "| Root:", projectDir, "| Host:", os.hostname());
+    console.log("  Legend: [+] created  [ ] unchanged  [~] updated  [!] failed");
     for (const r of results || []) {
       const act = String(r.action || "");
       const failed =
@@ -516,33 +375,16 @@ function createAutoSetup(opts) {
       else if (act.startsWith("update")) counts.updated += 1;
       else counts.unchanged += 1;
       console.log(
-        "  [" +
-          glyph +
-          "] " +
-          r.type +
-          ": " +
-          (r.name || r.path || "") +
-          " (" +
-          act +
-          ")" +
-          (r.error ? " — " + r.error : ""),
+        "  [" + glyph + "] " + r.type + ": " + (r.name || r.path || "") +
+        " (" + act + ")" + (r.error ? " — " + r.error : ""),
       );
     }
     console.log(
-      "  Summary: " +
-        counts.created +
-        " created, " +
-        counts.updated +
-        " updated, " +
-        counts.unchanged +
-        " unchanged, " +
-        counts.failed +
-        " failed",
+      "  Summary: " + counts.created + " created, " + counts.updated +
+      " updated, " + counts.unchanged + " unchanged, " + counts.failed + " failed",
     );
     if (counts.failed > 0) {
-      console.log(
-        "  SETUP FAILURES — check permissions on the items marked [!] above",
-      );
+      console.log("  SETUP FAILURES — check permissions on the items marked [!] above");
     }
     console.log("=========================\n");
     return counts;

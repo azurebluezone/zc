@@ -7,7 +7,7 @@
  * env-derived Caddyfile, writes manifest.json + VERSION.
  *
  * Code is copied (a build is reproducible); operator state is linked
- * (data/, logs/, cache/, locks/, .zombiecoder/, .missionbarisal/ and .env)
+ * (data/, logs/, cache/, locks/, .zombiecoder/ and .env)
  * so rebuilding dist never erases the live database or logs.
  */
 
@@ -107,9 +107,7 @@ const COPY_DIRS = [
   "provider",
   "normalizer",
   "transport",
-  "external-mcp",
   "external-tools",
-  "universal-adapter",
   "public",
   "skills",
   "deploy",
@@ -137,7 +135,6 @@ const RUNTIME_LINKS = [
   "cache",
   "locks",
   ".zombiecoder",
-  ".missionbarisal",
 ];
 
 function linkRuntimeState() {

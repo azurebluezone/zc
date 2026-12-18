@@ -14,7 +14,7 @@
 //   - nothing downloads at boot. Sync is admin-triggered only
 //     (POST /api/admin/git-sync); the factory only reads the env URLs.
 // The SSRF guard is NOT duplicated here: validateRemoteUrl from
-// external-mcp/ is reused (one function, one place) and re-run on
+// lib/url-guard.js is reused (one function, one place) and re-run on
 // every redirect hop. Caps come from the env SSOT (lib/env.js
 // DEFAULTS: GIT_DOWNLOAD_MAX_BYTES, GIT_DOWNLOAD_TIMEOUT_MS) through
 // lib/size-budget.js; no numeric literal lives here for them.
@@ -31,7 +31,7 @@ const http = require("http");
 const https = require("https");
 const path = require("path");
 const { limit: sizeLimit } = require("../../lib/size-budget");
-const { validateRemoteUrl } = require("../../external-mcp/external-mcp");
+const { validateRemoteUrl } = require("../../lib/url-guard");
 
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);

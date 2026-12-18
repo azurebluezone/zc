@@ -219,3 +219,21 @@ CREATE TABLE IF NOT EXISTS connector_audit_log (
   reason TEXT NOT NULL DEFAULT '',
   created_at INTEGER DEFAULT 0
 );
+
+-- MCP registry: one row per configured MCP server. transport is one of
+-- http | sse | stdio; url serves remote transports and command/args/env
+-- serve stdio. Imported servers (e.g. https://mcp.context7.com/mcp) are
+-- rows here, never a JSON file.
+CREATE TABLE IF NOT EXISTS mcp_servers (
+  name TEXT PRIMARY KEY,
+  transport TEXT NOT NULL DEFAULT 'http',
+  url TEXT NOT NULL DEFAULT '',
+  command TEXT NOT NULL DEFAULT '',
+  args TEXT NOT NULL DEFAULT '[]',
+  headers TEXT NOT NULL DEFAULT '{}',
+  env TEXT NOT NULL DEFAULT '{}',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  source TEXT NOT NULL DEFAULT 'admin',
+  created_at INTEGER DEFAULT 0,
+  updated_at INTEGER DEFAULT 0
+);

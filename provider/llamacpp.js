@@ -13,11 +13,44 @@
  */
 
 const transport = require("./transport");
+const openai = require("./openai");
 
 const DIALECT = "llamacpp";
 
 function nativeBase(cfg) {
   return String(cfg.baseUrl || "").replace(/\/+$/, "").replace(/\/v1$/, "");
+}
+
+// llama.cpp serves an OpenAI-compatible chat endpoint at /v1/chat/completions.
+// Tool calling and image parts are defined there, not on native /completion.
+// Delegate those requests to the OpenAI adapter at that base URL.
+function chatApiBase(cfg) {
+  return nativeBase(cfg) + "/v1";
+}
+
+function hasMedia(params) {
+  for (const message of (params && params.messages) || []) {
+    if (Array.isArray(message && message.content)) {
+      for (const part of message.content) {
+        if (part && (part.type === "image_url" || part.type === "input_audio" || part.type === "image")) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function needsChatApi(params) {
+  return Boolean(
+    (params && Array.isArray(params.tools) && params.tools.length > 0) ||
+      (params && params.tool_choice) ||
+      hasMedia(params),
+  );
+}
+
+function chatCfg(cfg) {
+  return Object.assign({}, cfg, { baseUrl: chatApiBase(cfg) });
 }
 
 function endpoint(cfg) {
@@ -86,6 +119,7 @@ function usageOf(raw) {
 }
 
 async function chat(cfg, params) {
+  if (needsChatApi(params)) return openai.chat(chatCfg(cfg), params);
   const prompt = await applyTemplate(cfg, params.messages);
   const res = await transport.request(
     {
@@ -140,6 +174,7 @@ async function chat(cfg, params) {
 }
 
 async function chatStream(cfg, params, onDelta) {
+  if (needsChatApi(params)) return openai.chatStream(chatCfg(cfg), params, onDelta);
   const prompt = await applyTemplate(cfg, params.messages);
   const id = "chatcmpl-llamacpp-" + Date.now();
   const created = Math.floor(Date.now() / 1000);
@@ -274,4 +309,7 @@ module.exports = {
   listModels,
   nativeBase,
   fallbackPrompt,
+  hasMedia,
+  needsChatApi,
+  chatApiBase,
 };

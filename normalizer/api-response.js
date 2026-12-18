@@ -97,7 +97,7 @@ function createNormalizeResponse(deps) {
           usage: raw.usage || {},
           normalized: true,
           originalFormat: TOOLADAPTER.detectApi(raw),
-          toolCallsFrom: "universal-adapter",
+          toolCallsFrom: "normalizer",
         };
       }
     }

@@ -103,7 +103,7 @@ done < "$ENV_FILE"
 # then replace the directory with a link so the next boot cannot re-split it.
 # skills/ is build output, not operator state; it stays inside dist/.
 mkdir -p "$RUNTIME_DIR" 2>/dev/null || true
-for d in data logs cache locks .zombiecoder .missionbarisal; do
+for d in data logs cache locks .zombiecoder .zombie; do
   src="$APP_DIR/$d"
   dst="$RUNTIME_DIR/$d"
   mkdir -p "$src" 2>/dev/null || true

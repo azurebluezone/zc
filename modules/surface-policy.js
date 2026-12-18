@@ -5,10 +5,10 @@
  *
  * The table is the single source of truth for what each surface may do.
  * Runtime code imports it:
- *   - modules/chat-interpreter.js uses WEB_CHAT_TOOLS;
- *   - api.js builds PRIVILEGED_MCP_TOOLS from PRIVILEGED_TOOLS.
+ *   - modules/tool-dispatcher/tool-dispatcher.js uses WEB_CHAT_TOOLS and
+ *     PRIVILEGED_TOOLS.
  *
- * Trust boundaries (verified by tests/surface-policy-check.js):
+ * Trust boundaries:
  *   - web-chat: browser chat window; allowlist only; no filesystem or shell.
  *   - mission: /api/mission + agent_mission; full catalog; tool calls run
  *     in-process, so the transport admin gate does not apply. Recorded as
@@ -26,6 +26,8 @@ const PRIVILEGED_TOOLS = Object.freeze([
   "db_query",
   "db_list_tables",
   "write_file",
+  "write",
+  "shell",
   "delete_file",
   "rename_file",
   "set_working_dir",

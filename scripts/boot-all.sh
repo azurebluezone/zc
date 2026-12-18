@@ -79,7 +79,7 @@ ensure_ollama() {
 }
 
 gateway_capabilities() {
-  curl -fsS -m 3 "http://localhost:$PORT/api/system" >/dev/null 2>&1
+  curl -fsS -m 3 "http://localhost:$PORT/" 2>/dev/null | grep -q '"server":"ZombieCoder"'
 }
 
 wait_gateway_capabilities() {
@@ -102,7 +102,7 @@ ensure_gateway() {
           ok "gateway :$PORT"
           return 0
         fi
-        warn "gateway :$PORT is running older code (no /api/system) — restarting"
+        warn "gateway :$PORT is running older code (no root capability response) — restarting"
         ;;
       *)
         fail "port $PORT is owned by a process that is not zombiebd — not touching it"
@@ -122,7 +122,7 @@ ensure_gateway() {
       ok "gateway started"
       return 0
     fi
-    fail "gateway started but /api/system is missing — logs/start-all.log"
+    fail "gateway started but root capability response missing — logs/start-all.log"
     return 1
   fi
   fail "gateway did not become ready — logs/start-all.log"
@@ -165,11 +165,18 @@ edge_state() {
 }
 
 verify() {
-  if [ ! -f tests/system-readiness-check.js ]; then
-    fail "tests/system-readiness-check.js missing"
+  local base="http://localhost:$PORT"
+  if ! http_ok "$base/health"; then
+    fail "gateway health $base/health"
     return 1
   fi
-  "$NODE_BIN" tests/system-readiness-check.js
+  ok "gateway health $base/health"
+  if ! gateway_capabilities; then
+    fail "gateway capabilities $base/"
+    return 1
+  fi
+  ok "gateway capabilities $base/"
+  return 0
 }
 
 if [ "$MODE" = "verify" ]; then

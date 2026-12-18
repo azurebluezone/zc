@@ -55,7 +55,7 @@ function normalizeExternal(tool) {
  * Normalize the available tools into one register.
  * @param {object} opts
  * @param {Array}  [opts.builtins]        [{name, description, required, params}]
- * @param {Array}  [opts.externalTools]   external-mcp getAllTools() rows
+ * @param {Array}  [opts.externalTools]   MCP registry getAllTools() rows
  * @param {boolean}[opts.includeWorkingDir]
  * @returns {Array<{name, callName, description, required, params, kind}>}
  */

@@ -9,9 +9,8 @@
  * WHAT IS CHECKED
  *   1. systemd user unit (supervisor for the whole stack)   [if available]
  *   2. main MCP server        MAIN_SERVER_MCP (default http://localhost:5050/mcp)
- *   3. every local server in "external-mcp/servers.json"    (stdio status + tools)
- *   4. optional standalone adapter over HTTPS (only when ADAPTER_HTTPS_URL is set)
- *   5. unified log file writable (logs/zc.jsonl)
+ *   3. every MCP server in the DB registry (GET /api/mcp-external)
+ *   4. unified log file writable (logs/zc.jsonl)
  *
  * WHAT --fix DOES (least invasive first)
  *   • unit failed / inactive      → systemctl --user reset-failed + start
@@ -23,7 +22,6 @@
  *   • ROOT/LOG_DIR come from lib/zc-log (or ZC_ROOT / ZC_LOG_DIR env)
  *   • unit name        ZC_UNIT         (default zombiecoder-gateway.service)
  *   • main server URL  MAIN_SERVER_MCP
- *   • adapter cert     UNIVERSAL_ADAPTER_CA  (~/.zombiecoder/certs/adapter-cert.pem)
  *   • node binary is process.execPath — works with any nvm/system node
  * So a fresh OS install with the repo in a different folder still runs this
  * file as-is; only .env / env vars need to match the machine.
@@ -48,9 +46,6 @@ ensureEnv();
 const FIX = process.argv.includes("--fix");
 const UNIT = process.env.ZC_UNIT || "zombiecoder-gateway.service";
 const MAIN_URL = process.env.MAIN_SERVER_MCP || "http://localhost:5050/mcp";
-const CERT = process.env.UNIVERSAL_ADAPTER_CA ||
-  path.join(os.homedir(), ".zombiecoder", "certs", "adapter-cert.pem");
-const SERVERS_JSON = path.join(ROOT, "external mcp", "servers.json");
 
 const results = []; // { name, ok, detail, fixed? }
 
@@ -140,23 +135,12 @@ function systemctl(args) {
 }
 
 function loadEntries() {
-  try {
-    const raw = JSON.parse(fs.readFileSync(SERVERS_JSON, "utf8"));
-    return (Array.isArray(raw.servers) ? raw.servers : [])
-      .filter((s) => s && s.local === true && s.enabled !== false && s.script)
-      .map((s) => ({
-        name: String(s.name),
-        transport: String(s.transport || (s.url ? "http" : "stdio")).toLowerCase(),
-        script: path.resolve(ROOT, s.script),
-      }));
-  } catch (e) {
-    record("servers.json", false, "unreadable: " + e.message);
-    return [];
-  }
+  // Server rows live in the gateway DB (mcp_servers); read from the API.
+  return [];
 }
 
-/** Read the gateway's live external-MCP report (stdio and HTTP). */
-async function externalMcpStatus() {
+/** Read the live MCP registry report (HTTP/SSE/stdio rows from the DB). */
+async function mcpRegistryStatus() {
   const base = MAIN_URL.replace(/\/mcp\/?$/, "");
   const data = await httpGetJson(base + "/api/mcp-external");
   return (data && Array.isArray(data.servers)) ? data.servers : null;
@@ -204,9 +188,9 @@ async function main() {
     record("main server", mainOk, MAIN_URL + (mainOk ? " → up" : " → UNREACHABLE"));
   }
 
-  // ── 3. every local server from servers.json (stdio children) ───────────
+  // ── 3. every MCP server in the DB registry ──────────────────────────
   const entries = loadEntries();
-  const external = await externalMcpStatus();
+  const external = await mcpRegistryStatus();
   if (!external) {
     record("external mcp report", false, "GET /api/mcp-external failed");
   }
@@ -233,7 +217,7 @@ async function main() {
     console.log(`  repairing: systemctl --user restart ${UNIT} (respawns stdio children) …`);
     systemctl(["restart", UNIT]);
     await new Promise((r) => setTimeout(r, 6000));
-    const after = await externalMcpStatus();
+    const after = await mcpRegistryStatus();
     const afterByName = new Map((after || []).map((s) => [s.name, s]));
     for (const e of dead) {
       const row = afterByName.get(e.name);
@@ -242,20 +226,7 @@ async function main() {
     }
   }
 
-  // ── 4. optional standalone adapter over HTTPS ──────────────────────────
-  const httpsUrl = process.env.ADAPTER_HTTPS_URL || "";
-  if (!httpsUrl) {
-    record("adapter https", true, "not configured (gateway uses stdio) — skipped");
-  } else if (!fs.existsSync(CERT)) {
-    record("adapter https", true, "cert not found (" + CERT + ") — skipped; generate with: node universal-adapter/tls.js");
-  } else {
-    const u = new URL(httpsUrl);
-    const reply = await rpcHttps(u, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }, fs.readFileSync(CERT, "utf8"));
-    const n = toolsCount(reply);
-    record("adapter https", n > 0, `${httpsUrl} (verify ON, own cert) → ${n} tools`);
-  }
-
-  // ── 5. unified log writable ────────────────────────────────────────────
+  // ── 4. unified log writable ────────────────────────────────────────────
   try {
     fs.mkdirSync(zclog.dir, { recursive: true });
     fs.appendFileSync(zclog.file, "");

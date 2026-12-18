@@ -25,7 +25,7 @@ const {
 } = require("./lib/env");
 const { classifyDbError, isBusyError } = require("./lib/db-guard");
 const edgeProxy = require("./modules/edge-proxy");
-const { scrubRemoteUrl } = require("./external-mcp/external-mcp");
+const { scrubRemoteUrl } = require("./lib/url-guard");
 
 const VERSION = "3.2.1"; // keep in sync with api.js /health version
 
@@ -1228,9 +1228,9 @@ async function startAll() {
   // this one helper so no caller keeps its own copy of the rules.
   pruneRuntimeData("boot");
 
-  // 1c. Bounded retention for logs and agent backups. The same policy runs in
-  // tests/quality-eval-check.js; active logs and the current database are
-  // never candidates, and RETENTION_DRY_RUN=1 reports without deleting.
+  // 1c. Bounded retention for logs and agent backups. Active logs and the
+  // current database are never candidates, and RETENTION_DRY_RUN=1 reports
+  // without deleting.
   try {
     const retention = require("./modules/retention.js");
     const summary = retention.pruneRetention({
@@ -1347,8 +1347,8 @@ async function startAll() {
   // 7. Boot the server
   console.log("[START ALL] Booting Mission Barisal v" + VERSION + " ...");
   
-  // 8. Local MCP servers are spawned as stdio children by api.js through
-  // external-mcp.js. No port launcher runs here.
+  // 8. MCP servers are rows in the gateway DB (modules/mcp-registry). No
+  // process is spawned from this launcher.
 
   // 8. Start server and run health checks
   const port = Number(process.env.PORT);

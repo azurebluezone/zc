@@ -1581,7 +1581,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel stat">
 <div class="stat-label">Project</div>
 <div class="stat-value" style="font-size:18px;margin-top:10px"><span class="tag" id="memoryMode">-</span></div>
-<div class="stat-note" id="memoryModeNote">GET /api/memory?project=&lt;slug&gt;</div>
+<div class="stat-note" id="memoryModeNote">Project memory endpoint</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Current session</div>
@@ -1773,7 +1773,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="form-row"><label>HTTP METHOD</label><select class="field" id="apiMethod"></select></div>
 <div class="form-row"><label>API PATH (LIVE ROUTES)</label><select class="field mono" id="apiPath"></select></div><div class="form-row"><label>MODEL</label><select class="field mono" id="apiModel"></select></div>
 <div class="form-row full"><div class="sub" id="apiRouteHelp">Loading API routes…</div></div>
-<div class="form-row full"><label>JSON BODY</label><textarea class="field mono" id="apiBody" placeholder='{"id":"ollama-local","kind":"ollama","base_url":"http://127.0.0.1:11434"}'></textarea>
+<div class="form-row full"><label>JSON BODY</label><textarea class="field mono" id="apiBody" placeholder="JSON request body"></textarea>
 </div>
 <div class="form-row full" style="display:flex;gap:7px"><button class="btn green" id="apiSend">Run request</button><button class="btn" id="apiClear">Clear</button></div>
 </div>
@@ -1791,7 +1791,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="form-grid"><div class="form-row"><label>LANGUAGE / TRANSPORT</label><select class="field" id="transportChoice"><option value="curl">cURL · TCP</option><option value="python">Python · TCP</option><option value="php">PHP · TCP</option><option value="typescript">TypeScript · TCP</option><option value="uds-curl">cURL · Unix socket</option><option value="uds-python">Python · Unix socket</option><option value="uds-php">PHP · Unix socket</option><option value="uds-typescript">TypeScript · Unix socket</option></select></div><div class="form-row"><label>MODEL</label><select class="field mono" id="transportModel"></select></div><div class="form-row"><label>GATEWAY UNIX SOCKET</label><input class="field mono" id="transportSocket" value="/tmp/gateway.sock"/></div></div>
 <pre class="mono" id="transportCode" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111517;border:1px solid #30363a;padding:14px;border-radius:6px"></pre><button class="btn" id="transportCopy">Copy example</button>
 </div></div>
-<div class="panel" style="margin-top:14px"><div class="panel-head"><div class="panel-title">Register an outbound UDS provider</div></div><div class="panel-body"><pre class="mono" id="transportUdsAdmin" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111517;border:1px solid #30363a;padding:14px;border-radius:6px"># Register any UDS provider through the admin API (stored in SQLite)\ncurl -X POST __GATEWAY_BASE__/api/admin/providers -H 'content-type: application/json' -d '{"action":"save","id":"provider-example","name":"Provider Example","type":"openai","baseUrl":"http://localhost","socketPath":"/run/provider/provider.sock","enabled":true}'\ncurl -X POST __GATEWAY_BASE__/api/admin/providers -H 'content-type: application/json' -d '{"action":"sync","id":"provider-example"}'</pre></div></div>
+<div class="panel" style="margin-top:14px"><div class="panel-head"><div class="panel-title">Register an outbound UDS provider</div></div><div class="panel-body"><pre class="mono" id="transportUdsAdmin" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111517;border:1px solid #30363a;padding:14px;border-radius:6px"></pre></div></div>
 </section>
 <section class="view" id="view-mcp"><div class="page-head"><div><h1 class="page-title">MCP tools</h1></div><button class="btn" id="mcpRefresh">↻ Refresh</button></div><div class="grid stats"><div class="panel stat"><div class="stat-label">MCP status</div><div class="stat-value" id="mcpEnabled">—</div></div><div class="panel stat"><div class="stat-label">Tool calls</div><div class="stat-value" id="mcpCalls">—</div></div><div class="panel stat"><div class="stat-label">Failed calls</div><div class="stat-value" id="mcpFailed">—</div></div></div><div class="panel"><div class="panel-head"><div class="panel-title">MCP service</div><button class="btn green" id="mcpToggle">Enable / disable</button></div><div class="table-wrap" style="border:0"><table><thead><tr><th>TOOL</th><th>CALLS</th><th>FAILED</th><th>LAST CALL</th></tr></thead><tbody id="mcpTools"></tbody></table></div></div><div class="panel" style="margin-top:16px"><div class="panel-head"><div class="panel-title">Connected clients</div><a class="btn" href="/client" rel="noopener" target="_blank">Open /client ↗</a></div><div class="table-wrap" style="border:0"><table><thead><tr><th>CLIENT</th><th>SESSION</th><th>TRANSPORT</th><th>REQUESTS</th><th>TOOLS USED</th><th>LAST SEEN</th></tr></thead><tbody id="mcpClients"></tbody></table></div></div></section>
 <section class="view" id="view-settings">
@@ -1843,6 +1843,7 @@ td { font-size:12.5px; line-height:1.5; }
 </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script src="/assets/admin-api.js"></script>
 <script>
         const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1874,9 +1875,11 @@ td { font-size:12.5px; line-height:1.5; }
         };
         let models = [], providers = [], requests = [], sessions = [], runtime = [], modelStats = [], loaded = new Set();
         let apiRouteDocs = [];
+        function applyAdminClient() { ZCAdmin.configure({ baseUrl: state.base, token: state.token, authMode: state.authMode, timeout: state.timeout }); }
+        applyAdminClient();
 
         async function loadApiRoutes() {
-            const body = await api('/');
+            const body = await ZCAdmin.routes();
             apiRouteDocs = ((body && body.endpoints) || []).map(e => {
                 const s = String(e).replace(/ \(admin only\)$/, '');
                 const sp = s.indexOf(' ');
@@ -1889,98 +1892,44 @@ td { font-size:12.5px; line-height:1.5; }
         function renderApiModels() { const sel=$('#apiModel'), old=sel.value; sel.innerHTML=models.map(m=>`<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('')||'<option value="">No models</option>'; if(models.some(m=>m.id===old))sel.value=old }
         function renderApiPaths() {
             const method=$('#apiMethod').value, matching=apiRouteDocs.filter(r=>r.method===method);
-            const paths=matching.flatMap(r=>{if(!r.path.includes(':id'))return[r];if(r.path.startsWith('/api/admin/providers/'))return providers.map(p=>({...r,path:r.path.replace(':id',encodeURIComponent(p.id))}));if(r.path.startsWith('/api/admin/users/'))return users.map(u=>({...r,path:r.path.replace(':id',encodeURIComponent(u.id))}));return[r]});
+            const paths=matching.flatMap(r=>ZCAdmin.expandRoute(r,{providers,users}));
             const select=$('#apiPath'), old=select.value; select.innerHTML=paths.map(r=>`<option value="${esc(r.path)}">${esc(r.path)}</option>`).join(''); if(paths.some(r=>r.path===old))select.value=old; else if(paths.length)select.value=paths[0].path;
             const selected=paths.find(r=>r.path===select.value); $('#apiRouteHelp').textContent=selected?selected.purpose+(selected.body?' · JSON body required':''):'No route for this method.';
         }
         function applyRouteBody() {
-            const path=$('#apiPath').value, selectedModel=$('#apiModel').value||'provider/model', embeddingModel=(models.find(m=>m.caps.includes('embeddings'))||{}).id||selectedModel;
-            const samples = {
-            '/v1/chat/completions': {model: selectedModel, messages: [{role: 'user', content: 'Say ready.'}], max_tokens: 256},
-            '/v1/embeddings': {model: embeddingModel, input: 'Text to embed'},
-            '/v1/audio/transcriptions': {model: 'audio-model'},
-            '/api/auth/register': {name: 'new-user', credential: '...'},
-            '/api/auth/verify': {api_key: 'zc_...'},
-            '/api/admin/users': {name: 'api-user', role: 'user'},
-            '/api/admin/providers': {action: 'save', id: 'provider-example', type: 'openai', baseUrl: 'https://api.example.com/v1'},
-            '/api/admin/models': {provider: 'custom_1', name: 'model-name', enabled: true},
-            '/api/connectors/messenger/call': {userId: 'u_1', action: 'send_message', params: {to: 'PAGE_ID', text: 'Hello'}},
-            '/api/admin/services/audio/models': {provider: 'custom_1', model: 'model-name'}
-        };
-            let sample=['POST','PATCH'].includes($('#apiMethod').value)?(samples[path]||(path.includes('/api/admin/providers/')?{notes:'Updated via API Console'}:null)):null;
+            const path=$('#apiPath').value, selectedModel=$('#apiModel').value||'', embeddingModel=(models.find(m=>m.caps.includes('embeddings'))||{}).id||selectedModel;
+            const sample=ZCAdmin.routeSample(path,$('#apiMethod').value,{selectedModel,embeddingModel});
             $('#apiBody').value=sample?JSON.stringify(sample,null,2):'';
         }
         $('#apiMethod').onchange=()=>{renderApiPaths();applyRouteBody()};
         $('#apiPath').onchange=()=>{applyRouteBody()};
         $('#apiModel').onchange=()=>applyRouteBody();
-        const transportSamples = {
-            curl: b => `# OpenAI-compatible model list\ncurl -fsS ${b}/v1/models\n\n# Non-streaming chat\ncurl -fsS ${b}/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Say ready."}],"max_tokens":32}'\n\n# Streaming chat\ncurl -N ${b}/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Count to three."}],"stream":true}'\n\n# Tool call request\ncurl -fsS ${b}/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"What is 2+2?"}],"tools":[{"type":"function","function":{"name":"calculator","description":"Calculate arithmetic","parameters":{"type":"object","properties":{"expression":{"type":"string"}},"required":["expression"]}}}],"tool_choice":"auto"}'`,
-            python: b => `from openai import OpenAI\nclient = OpenAI(base_url="${b}/v1", api_key="local")\n\n# Non-streaming\nr = client.chat.completions.create(model="your-model", messages=[{"role":"user","content":"Say ready."}], max_tokens=32)\nprint(r.choices[0].message.content)\n\n# Streaming\nfor part in client.chat.completions.create(model="your-model", messages=[{"role":"user","content":"Count to three."}], stream=True):\n    print(part.choices[0].delta.content or "", end="", flush=True)\n\n# Tool calling\nr = client.chat.completions.create(model="your-model", messages=[{"role":"user","content":"What is 2+2?"}], tools=[{"type":"function","function":{"name":"calculator","description":"Calculate arithmetic","parameters":{"type":"object","properties":{"expression":{"type":"string"}},"required":["expression"]}}}], tool_choice="auto")\nprint(r.choices[0].message.tool_calls)`,
-            php: b => `<?php\n$base = '${b}/v1/chat/completions';\n$payload = ['model'=>'your-model','messages'=>[['role'=>'user','content'=>'Say ready.']],'max_tokens'=>256];\n$ch = curl_init($base);\ncurl_setopt_array($ch, [CURLOPT_POST=>true, CURLOPT_RETURNTRANSFER=>true, CURLOPT_HTTPHEADER=>['Content-Type: application/json'], CURLOPT_POSTFIELDS=>json_encode($payload)]);\n$response = curl_exec($ch);\nif ($response === false) throw new RuntimeException(curl_error($ch));\necho json_decode($response, true)['choices'][0]['message']['content'];\ncurl_close($ch);\n?>`,
-            typescript: b => `// Vercel AI SDK\nimport { generateText, streamText } from 'ai';\nimport { createOpenAICompatible } from '@ai-sdk/openai-compatible';\n\nconst gateway = createOpenAICompatible({name:'zombie-gateway',baseURL:'${b}/v1',apiKey:'local'});\nconst result = await generateText({model:gateway('your-model'),prompt:'Say ready.'});\nconsole.log(result.text);\n\nconst streamed = streamText({model:gateway('your-model'),prompt:'Count to three.'});\nfor await (const part of streamed.textStream) process.stdout.write(part);\n\n// For function tools, use the AI SDK tools option; provider tool support is model-dependent.`,
-            'uds-curl': s => `# Model list\ncurl --unix-socket '${s}' http://localhost/v1/models\n\n# Non-streaming\ncurl --unix-socket '${s}' http://localhost/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Say ready."}],"max_tokens":32}'\n\n# Streaming\ncurl -N --unix-socket '${s}' http://localhost/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Count to three."}],"stream":true}'\n\n# Tool call\ncurl --unix-socket '${s}' http://localhost/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"What is 2+2?"}],"tools":[{"type":"function","function":{"name":"calculator","parameters":{"type":"object","properties":{"expression":{"type":"string"}},"required":["expression"]}}}],"tool_choice":"auto"}'`,
-            'uds-python': s => `import httpx\nfrom openai import OpenAI\n\nhttp = httpx.Client(transport=httpx.HTTPTransport(uds='${s}'))\nclient = OpenAI(base_url='http://localhost/v1', api_key='local', http_client=http)\nprint(client.chat.completions.create(model='your-model', messages=[{'role':'user','content':'Say ready.'}], max_tokens=32).choices[0].message.content)\n# Set stream=True to iterate an SSE response.`,
-            'uds-php': s => `<?php\n$ch = curl_init('http://localhost/v1/chat/completions');\ncurl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH=>'${s}', CURLOPT_POST=>true, CURLOPT_RETURNTRANSFER=>true, CURLOPT_HTTPHEADER=>['Content-Type: application/json'], CURLOPT_POSTFIELDS=>json_encode(['model'=>'your-model','messages'=>[['role'=>'user','content'=>'Say ready.']],'max_tokens'=>256])]);\necho curl_exec($ch); curl_close($ch);\n?>`,
-            'uds-typescript': s => `import OpenAI from 'openai';\nimport { Agent, setGlobalDispatcher } from 'undici';\n\n// Node's standard fetch/OpenAI SDK does not support UDS directly. Use curl or a UDS-capable HTTP client; this gateway listener is ${s}.\n// For TypeScript, call the TCP listener or use a library that provides an undici UnixSocket dispatcher.\nconst client = new OpenAI({baseURL:'${state.base}/v1',apiKey:'local'}); // TCP fallback\nconsole.log(await client.models.list());`
-        };
         function renderTransportExample() {
             const key = $('#transportChoice').value;
             const isUds = key.startsWith('uds-');
             const target = isUds ? ($('#transportSocket').value.trim() || '/tmp/gateway.sock') : state.base.replace(/\/$/, '');
             const transportSelect=$('#transportModel'),previous=transportSelect.value; transportSelect.innerHTML=models.filter(m=>m.enabled&&m.providerEnabled).map(m=>`<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('')||'<option value="">No enabled models</option>'; if(models.some(m=>m.id===previous&&m.enabled&&m.providerEnabled))transportSelect.value=previous; const model=transportSelect.value||(models.find(m=>m.enabled&&m.providerEnabled)||{}).id||'provider/model';
             $('#transportBase').textContent = (isUds ? 'UDS · local socket' : target) + ' · model ' + model;
-            $('#transportCode').textContent = transportSamples[key](target).replaceAll('your-model', model);
+            $('#transportCode').textContent = ZCAdmin.transportExample(key, target, model);
             const udsDocs = $('#transportUdsAdmin');
-            if (!udsDocs.dataset.template) udsDocs.dataset.template = udsDocs.textContent;
-            udsDocs.textContent = udsDocs.dataset.template.replace(/__GATEWAY_BASE__/g, state.base.replace(/\/$/, ''));
+            if (udsDocs) udsDocs.textContent = ZCAdmin.providerUdsExample(state.base);
         }
         $('#transportChoice').onchange = renderTransportExample;
         $('#transportModel').onchange = renderTransportExample;
         $('#transportSocket').oninput = renderTransportExample;
         $('#transportCopy').onclick = () => navigator.clipboard?.writeText($('#transportCode').textContent).then(() => toast('Example copied')).catch(() => toast('Clipboard unavailable'));
 
-        function authHeaders() {
-            const h = { accept: 'application/json' };
-            if (!state.token) return h;
-            if (state.authMode === 'x-admin-token') h['x-admin-token'] = state.token;
-            else if (state.authMode === 'x-api-key') h['x-api-key'] = state.token;
-            else h.Authorization = 'Bearer ' + state.token;
-            return h;
-        }
-
-        async function api(path, options = {}) {
-            const url = /^https?:\/\//i.test(path) ? path : state.base.replace(/\/$/, '') + path;
-            const headers = { ...authHeaders(), ...(options.headers || {}) };
-            if (options.body && !headers['content-type']) headers['content-type'] = 'application/json';
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), state.timeout);
-            try {
-                const response = await fetch(url, { ...options, headers, signal: controller.signal });
-                const text = await response.text();
-                let body = null;
-                try { body = text ? JSON.parse(text) : null } catch { body = { raw: text } }
-                if (!response.ok) {
-                    const message = (body && body.error && body.error.message) || ('HTTP ' + response.status);
-                    const error = new Error(message);
-                    error.status = response.status;
-                    error.body = body;
-                    throw error;
-                }
-                return body;
-            } finally { clearTimeout(timer) }
-        }
-
         // ------------------------------------------------------------- loaders ---
-        async function loadSystem() { const body = await api('/api/system'); state.system = (body && body.system) || {}; renderDashboard() }
+        async function loadSystem() { const body = await ZCAdmin.system(); state.system = (body && body.system) || {}; renderDashboard() }
 
         async function loadProviders() {
-            const body = await api('/api/admin/providers');
+            const body = await ZCAdmin.providers.list();
             providers = (body.providers || []).map(p => ({ id: p.id, name: p.name, kind: p.type, type: p.type, url: p.baseUrl || '', baseUrl: p.baseUrl || '', socket: p.socketPath || '', socketPath: p.socketPath || '', count: (p.models || []).length, models: p.models || [], enabled: !!p.enabled, transport: p.socketPath ? 'uds' : 'http', notes: '', source: p.source || 'db', authenticated: !!p.hasKey, apiKeyEnv: '', lastError: '', defaultContextLength: null, timeout: 0, providerEnabled: !!p.enabled }));
             renderProviders(); renderDashboard();
         }
 
         async function loadModels() {
-            const body = await api('/api/admin/models');
+            const body = await ZCAdmin.models.list();
             models = (body.models || []).map(r => ({ id: r.provider + '::' + r.name, providerId: r.provider, provider: r.provider, kind: r.provider, name: r.name, upstream: r.name, caps: [], context: '', contextLength: 0, contextSource: '', enabled: !!r.enabled, usage: {}, firstSeen: null, lastSeen: null, family: '', quant: '', size: 0, source: 'db', providerEnabled: true }));
             loaded = new Set(models.filter(m => m.enabled).map(m => m.id));
             renderModels(); renderRuntime(); renderDashboard();
@@ -2012,12 +1961,12 @@ td { font-size:12.5px; line-height:1.5; }
                 $('#memoryEntriesTable').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#7b878e">No project selected.</td></tr>';
                 return;
             }
-            const out = await api('/api/memory?project=' + encodeURIComponent(slug));
+            const out = await ZCAdmin.memory(slug);
             const st = (out && out.state) || {};
             const session = st.current_session || {};
             const index = st.session_index || {};
             const recent = Array.isArray(st.recent_context) ? st.recent_context.slice().reverse() : [];
-            set('memoryModeNote', 'GET /api/memory?project=' + slug);
+            set('memoryModeNote', 'Project: ' + slug);
             set('memoryEntries', session.id ? String(session.message_count || 0) + ' msgs' : 'no session');
             set('memoryBytes', session.id ? 'session ' + String(session.id).slice(0, 10) : 'started -');
             set('memoryHits', String(index.total_sessions || 0));
@@ -2030,7 +1979,7 @@ td { font-size:12.5px; line-height:1.5; }
         }
         $('#memoryRefresh').onclick = () => loadMemory().then(() => toast('Project memory loaded')).catch(e => toast('Memory failed: ' + e.message));
         async function loadRequests() {
-            const body = await api('/api/admin/stats');
+            const body = await ZCAdmin.stats();
             requests = (body.recentRequests || []).map(r => {
                 const st = /^\d+$/.test(String(r.status || '')) ? Number(r.status) : (r.status ? 0 : 200);
                 return { request_id: 'req-' + r.id, model_id: r.model || '', provider_id: r.provider || '', status: st, error_code: st === 0 ? String(r.status || '') : '', ts: r.at || '', duration_ms: r.ms || 0, stream: false, route: r.route || '', agent: r.agent || '', user_id: r.user_id || '' };
@@ -2039,20 +1988,20 @@ td { font-size:12.5px; line-height:1.5; }
         }
 
         async function loadSessions() {
-            const body = await api('/api/sessions');
+            const body = await ZCAdmin.sessions();
             sessions = (body.sessions || []).map(s => ({ id: s.id, remote_addr: '', user_agent: s.editor || '', opened_at: s.created_at, closed_at: null, frames: s.messages || 0, last_sent_at: 0, client_id: s.client_id, model: s.model }));
             renderSessions(); renderDashboard();
         }
 
         async function loadMetrics() {
-            const body = await api('/api/admin/stats');
+            const body = await ZCAdmin.stats();
             const t = body.totals || {};
             metrics = { totals: { calls: t.requests || 0, errors: t.errors || 0, prompt_tokens: t.tokensIn || 0, completion_tokens: t.tokensOut || 0, avg_ms: null, aborted: 0 }, window_ms: 3600000 };
             renderMetrics();
         }
 
         async function loadModelStats() {
-            const body = await api('/api/admin/stats');
+            const body = await ZCAdmin.stats();
             modelStats = (body.models || []).map(m => ({ id: m.model || '', model: m.model || '', calls: m.calls || 0, tokens: (m.tokens_in || 0) + (m.tokens_out || 0), errors: m.errors || 0 }));
             renderModelStats(); renderDashboard();
         }
@@ -2063,7 +2012,7 @@ td { font-size:12.5px; line-height:1.5; }
 
         async function loadMcp() {
             try {
-                const body = await api('/api/config/mcp');
+                const body = await ZCAdmin.mcpConfig();
                 state.mcp = { enabled: true, calls: 0, failed: 0, tools: (body.tools || []).map(t => ({tool_name: t, calls: 0, failed: 0, last_call: null})), sessions: (body.servers || []).map(s => ({client: {name: s.name || '', transport: s.transport || '', status: s.status || '', tools: s.tools || 0}, transport: s.transport || '', status: s.status || ''})) };
             } catch (e) { state.mcp = {enabled: false, calls: 0, failed: 0, tools: [], sessions: []}; }
             renderMcp();
@@ -2125,9 +2074,7 @@ td { font-size:12.5px; line-height:1.5; }
         // Ping every 20s so an idle proxy cannot drop it; reconnect with backoff
         // and never open a second socket while one is still CONNECTING/OPEN.
         function wsUrl() {
-            const base = state.base.replace(/^http/, 'ws').replace(/\/$/, '');
-            const query = state.token ? '?token=' + encodeURIComponent(state.token) : '';
-            return base + '/api/events' + query;
+            return ZCAdmin.eventsUrl();
         }
 
         function connectWs() {
@@ -2188,14 +2135,14 @@ td { font-size:12.5px; line-height:1.5; }
         function modelDetail(id) {
             const m=models.find(x=>x.id===id); if(!m)return; const u=m.usage||{};
             openModal('Model details', `<div class="detail-grid"><div class="detail-cell" style="grid-column:span 2"><div class="k">MODEL ID</div><div class="v mono">${esc(m.id)}</div></div><div class="detail-cell"><div class="k">PROVIDER</div><div class="v">${esc(m.provider)}</div></div><div class="detail-cell"><div class="k">KIND</div><div class="v">${esc(m.kind)}</div></div><div class="detail-cell"><div class="k">CONTEXT WINDOW · ${esc(m.contextSource||'provider')}</div><div class="v">${esc(ctxLabel(m.contextLength))} tokens</div><div style="display:flex;gap:6px;margin-top:8px"><input class="field" id="modelContextEdit" type="number" min="1" placeholder="Tokens" value="${m.contextLength||''}"><button class="btn small" id="saveModelContext">Save</button></div></div><div class="detail-cell"><div class="k">MODEL STATUS</div><div class="v">${m.enabled?'Enabled':'Disabled'}</div><button class="btn small ${m.enabled?'danger':'softgreen'}" id="modelStatusToggle" style="margin-top:7px">${m.enabled?'Turn off':'Turn on'}</button></div><div class="detail-cell"><div class="k">RUNTIME</div><div class="v">${loaded.has(m.id)?'Loaded':'Not loaded'}</div></div><div class="detail-cell"><div class="k">PROVIDER STATUS</div><div class="v">${m.providerEnabled?'Enabled':'Disabled'}</div></div><div class="detail-cell" style="grid-column:span 2"><div class="k">UPSTREAM ID</div><div class="v mono">${esc(m.upstream)}</div></div><div class="detail-cell"><div class="k">FAMILY</div><div class="v">${esc(m.family||'—')}</div></div><div class="detail-cell"><div class="k">QUANT</div><div class="v">${esc(m.quant||'—')}</div></div><div class="detail-cell"><div class="k">SIZE</div><div class="v">${m.size?Math.round(m.size/1024/1024)+' MB':'—'}</div></div><div class="detail-cell"><div class="k">CAPABILITIES</div><div class="v">${esc(m.caps.join(', ')||'—')}</div></div><div class="detail-cell"><div class="k">SOURCE</div><div class="v">${esc(m.source||'—')}</div></div><div class="detail-cell"><div class="k">FIRST SEEN</div><div class="v">${esc(m.firstSeen||'—')}</div></div><div class="detail-cell"><div class="k">LAST SEEN</div><div class="v">${esc(rel(m.lastSeen))}</div></div><div class="detail-cell"><div class="k">TOTAL REQUESTS</div><div class="v">${num(u.requests)}</div></div><div class="detail-cell"><div class="k">SUCCESS / FAILED</div><div class="v">${num(u.successes)} / ${num(u.failures)}</div></div><div class="detail-cell"><div class="k">TOKENS USED</div><div class="v">${num(u.tokens)}</div></div></div>`, [{label:loaded.has(m.id)?'Unload model':'Load model',cls:loaded.has(m.id)?'danger':'green',fn:()=>{toggleModel(m.id);closeModal()}}]);
-            $('#saveModelContext').onclick = () => toast('Per-model context length is not settable on this gateway — context budgets are set via POST /api/config.');
+            $('#saveModelContext').onclick = () => toast('Per-model context length is not settable on this gateway — context budgets are set through the gateway config route.');
             $('#modelStatusToggle').onclick=async()=>{await toggleCatalogModel(id);closeModal()};
         }
 
         async function toggleCatalogModel(id) {
             const m = models.find(x => x.id === id);
             if (!m) return;
-            await api('/api/admin/models', {method:'POST', body: JSON.stringify({provider: m.providerId, name: m.name, enabled: !m.enabled})});
+            await ZCAdmin.models.toggle(m.providerId, m.name, !m.enabled);
             await loadModels();
             toast(m.enabled ? 'Model disabled: ' + m.name : 'Model enabled: ' + m.name);
         }
@@ -2203,13 +2150,13 @@ td { font-size:12.5px; line-height:1.5; }
         async function toggleModel(id, action) {
             const m = models.find(x => x.id === id);
             if (!m) return;
-            await api('/api/admin/models', {method:'POST', body: JSON.stringify({provider: m.providerId, name: m.name, enabled: !m.enabled})});
+            await ZCAdmin.models.toggle(m.providerId, m.name, !m.enabled);
             await loadModels();
             toast(m.enabled ? 'Model disabled: ' + m.name : 'Model enabled: ' + m.name);
         }
 
         async function loadUsers() {
-            const body = await api('/api/admin/users');
+            const body = await ZCAdmin.users.list();
             users = (body.users || []).map(u => ({ id: u.id, username: u.name, name: u.name, role: u.role, enabled: u.enabled !== false, createdAt: u.createdAt, lastUsedAt: u.lastUsedAt, apiKeyPrefix: '' }));
             renderUsers(); renderDashboard();
         }
@@ -2221,9 +2168,9 @@ td { font-size:12.5px; line-height:1.5; }
         function renderUsers() {
             const rows = users.map(u => `<tr><td><div class="item-name">${esc(u.username)}</div></td><td>${esc(u.role)}</td><td>${u.enabled ? 'Enabled' : 'Disabled'}</td><td>${u.createdAt ? esc(new Date(u.createdAt).toLocaleString()) : '—'}</td><td>${u.lastUsedAt ? esc(new Date(u.lastUsedAt).toLocaleString()) : '—'}</td><td>${u.enabled ? `<button class="btn small danger" data-user-disable="${esc(u.id)}">Disable</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No API users yet</td></tr>';
             $('#usersTable').innerHTML = rows;
-            $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userDisable), {method:'PUT', body: JSON.stringify({enabled:false})}); await loadUsers() } catch(e) { toast(e.message) } });
+            $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await ZCAdmin.users.update(b.dataset.userDisable, {enabled:false}); await loadUsers() } catch(e) { toast(e.message) } });
         }
-        function userForm() { openModal('Create API user', `<div class="form-grid"><div class="form-row"><label>USERNAME</label><input class="field" id="ufName"></div><div class="form-row"><label>ROLE</label><select class="field" id="ufRole"><option value="admin">Admin</option><option value="user">User</option></select></div></div>`, [{label:'Create key',cls:'green',fn:async()=>{ const toIso=id=>$('#'+id).value?new Date($('#'+id).value).toISOString():null; const body={name:$('#ufName').value.trim(),role:$('#ufRole').value}; try { const created=await api('/api/admin/users',{method:'POST',body:JSON.stringify(body)}); closeModal(); openModal('Copy this API key now', `<p class="sub">This secret is displayed once. Store it securely before closing.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>${esc(created.apiKey)}</textarea><button class="btn small" id="copyUserKey">Copy key</button>`,[]); $('#copyUserKey').onclick=()=>navigator.clipboard.writeText(created.apiKey).then(()=>toast('API key copied')); await loadUsers() } catch(e) { toast('Create user failed: '+e.message) } }}]) }
+        function userForm() { openModal('Create API user', `<div class="form-grid"><div class="form-row"><label>USERNAME</label><input class="field" id="ufName"></div><div class="form-row"><label>ROLE</label><select class="field" id="ufRole"><option value="admin">Admin</option><option value="user">User</option></select></div></div>`, [{label:'Create key',cls:'green',fn:async()=>{ const toIso=id=>$('#'+id).value?new Date($('#'+id).value).toISOString():null; const body={name:$('#ufName').value.trim(),role:$('#ufRole').value}; try { const created=await ZCAdmin.users.create(body); closeModal(); openModal('Copy this API key now', `<p class="sub">This secret is displayed once. Store it securely before closing.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>${esc(created.apiKey)}</textarea><button class="btn small" id="copyUserKey">Copy key</button>`,[]); $('#copyUserKey').onclick=()=>navigator.clipboard.writeText(created.apiKey).then(()=>toast('API key copied')); await loadUsers() } catch(e) { toast('Create user failed: '+e.message) } }}]) }
 
         function renderProviders() {
             const q = ($('#providerSearch')?.value || '').toLowerCase();
@@ -2246,18 +2193,18 @@ td { font-size:12.5px; line-height:1.5; }
         async function toggleProvider(id) {
             const p = providers.find(x => x.id === id);
             if (!p) return;
-            await api('/api/admin/providers', {method:'POST', body: JSON.stringify({action:'save', id: p.id, enabled: !p.enabled})});
+            await ZCAdmin.providers.save({ id: p.id, enabled: !p.enabled });
             await loadProviders(); await loadModels();
         }
 
         async function deleteProvider(id) {
             if (!confirm('Delete provider ' + id + '?')) return;
-            await api('/api/admin/providers/' + encodeURIComponent(id), {method:'DELETE'});
+            await ZCAdmin.providers.remove(id);
             await loadProviders(); await loadModels();
         }
 
         async function syncProvider(id) {
-            await api('/api/admin/providers', {method:'POST', body: JSON.stringify({action:'sync', id: id})});
+            await ZCAdmin.providers.sync(id);
             toast('Provider sync done');
             await loadProviders(); await loadModels();
         }
@@ -2275,7 +2222,7 @@ td { font-size:12.5px; line-height:1.5; }
             const key = $('#pfApiKey') ? $('#pfApiKey').value.trim() : '';
             if (key) payload.apiKey = key;
             try {
-                await api('/api/admin/providers', {method:'POST', body: JSON.stringify(payload)});
+                await ZCAdmin.providers.save(payload);
                 closeModal(); await loadProviders(); await loadModels();
             } catch (e) { toast('Save provider failed: ' + e.message); }
         }
@@ -2387,9 +2334,9 @@ td { font-size:12.5px; line-height:1.5; }
             const list = requests.filter(r => [r.request_id, r.model_id, r.provider_id, (r.provider_id || '') + '/' + (r.model_id || ''), String(r.status), r.error_code].join(' ').toLowerCase().includes(q));
             $('#logsTable').innerHTML = list.map(r => {
                 const ok = r.status < 400;
-                const route = '/v1/chat/completions' + (r.stream ? ' · stream' : '');
+                const route = 'chat completions' + (r.stream ? ' · stream' : '');
                 return `<tr><td class="mono">${esc(clock(r.ts))}</td><td class="mono">${esc(r.request_id.slice(0, 12))}</td><td class="mono">${esc((r.provider_id || '?') + '/' + (r.model_id || '?'))}</td><td class="mono">${esc(route)}</td><td>${esc(ms(r.duration_ms))}</td><td><span class="tag ${ok ? 'green' : 'red'}">${esc(r.status)}${r.error_code ? ' · ' + esc(r.error_code) : ''}</span></td><td><button class="btn small" data-log="${esc(r.request_id)}">Inspect</button></td></tr>`;
-            }).join('') || '<tr><td colspan="7"><div class="empty">No request rows yet. Call /v1/chat/completions and refresh.</div></td></tr>';
+            }).join('') || '<tr><td colspan="7"><div class="empty">No request rows yet. Send a chat completion request and refresh.</div></td></tr>';
             $$('[data-log]').forEach(b => b.onclick = () => {
                 const r = requests.find(x => x.request_id === b.dataset.log); if (!r) return;
                 openModal('Request details', `<div class="detail-grid"><div class="detail-cell" style="grid-column:span 2"><div class="k">REQUEST ID</div><div class="v mono">${esc(r.request_id)}</div></div><div class="detail-cell"><div class="k">STATUS</div><div class="v">${esc(r.status)}${r.error_code ? ' · ' + esc(r.error_code) : ''}</div></div><div class="detail-cell"><div class="k">PROVIDER</div><div class="v">${esc(r.provider_id || '—')}</div></div><div class="detail-cell"><div class="k">MODEL</div><div class="v mono">${esc(r.model_id || '—')}</div></div><div class="detail-cell"><div class="k">STREAM</div><div class="v">${r.stream ? 'yes' : 'no'}</div></div><div class="detail-cell"><div class="k">DURATION</div><div class="v">${esc(ms(r.duration_ms))}</div></div><div class="detail-cell"><div class="k">TTFB</div><div class="v">${esc(ms(r.ttfb_ms))}</div></div><div class="detail-cell"><div class="k">CHUNKS</div><div class="v">${esc(r.chunk_count ?? '—')}</div></div><div class="detail-cell"><div class="k">PROMPT TOKENS</div><div class="v">${esc(r.prompt_tokens ?? '—')}</div></div><div class="detail-cell"><div class="k">COMPLETION TOKENS</div><div class="v">${esc(r.completion_tokens ?? '—')}</div></div><div class="detail-cell"><div class="k">SESSION</div><div class="v mono">${esc(r.session_id || '—')}</div></div><div class="detail-cell"><div class="k">TIME</div><div class="v">${esc(r.ts)}</div></div></div>`);
@@ -2470,17 +2417,13 @@ td { font-size:12.5px; line-height:1.5; }
             const started = performance.now();
             try {
                 const body = { model, messages: chatMessages.filter(m => m !== waiting).map(m => ({ role: m.role, content: m.content })), temperature: Math.max(0, Math.min(2, Number($('#chatTemperature').value) || 0)), max_tokens: Math.min(8192, Math.max(1, Number($('#chatMaxTokens').value) || 512)), stream: $('#chatStream').checked };
-                const response = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(body) });
-                const requestId = response.headers.get('x-request-id');
-                if (!response.ok) { const raw = await response.text(); let data; try { data = JSON.parse(raw) } catch { data = { raw } } throw new Error('HTTP ' + response.status + ': ' + (data.error?.message || data.message || raw.slice(0, 500))) }
-                let tokens = null, reasoningTokens = null;
-                if (body.stream) {
-                    const reader = response.body.getReader(), decoder = new TextDecoder(); let pending = '';
-                    while (true) { const { value, done } = await reader.read(); pending += decoder.decode(value || new Uint8Array(), { stream: !done }); const events = pending.split(/\n\n/); pending = events.pop() || ''; for (const event of events) { const line = event.split(/\r?\n/).find(x => x.startsWith('data:')); if (!line) continue; const raw = line.slice(5).trim(); if (raw === '[DONE]') continue; const chunk = JSON.parse(raw), delta = chunk.choices?.[0]?.delta || {}; waiting.content += delta.content || ''; if (chunk.usage?.total_tokens) tokens = chunk.usage.total_tokens; const rt = chunk.usage?.completion_tokens_details?.reasoning_tokens; if (Number.isInteger(rt)) reasoningTokens = rt; paintChat() } if (done) break }
-                } else { const data = await response.json(), message = data.choices?.[0]?.message; if (!message) throw new Error('Response did not contain choices[0].message'); waiting.content = typeof message.content === 'string' ? message.content : '';  tokens = data.usage?.total_tokens || null; reasoningTokens = Number.isInteger(data.usage?.completion_tokens_details?.reasoning_tokens) ? data.usage.completion_tokens_details.reasoning_tokens : null }
-                if (!waiting.content) throw new Error('Response contained no assistant content');
-                const elapsed = performance.now() - started; $('#chatStatus').textContent = 'Success · HTTP ' + response.status + ' · ' + Math.round(elapsed) + ' ms' + (tokens ? ' · ' + tokens + ' tokens' : '');
-                metaChips('#chatMeta', [{ label: 'HTTP ' + response.status, tone: 'green' }, { label: Math.round(elapsed) + ' ms' }, { label: body.stream ? 'stream' : 'non-stream' }, { label: model }, tokens ? { label: num(tokens) + ' tokens' } : null, reasoningTokens !== null ? { label: num(reasoningTokens) + ' reasoning tokens' } : null, requestId ? { label: 'req ' + requestId.slice(0, 8) } : null]); loadRequests().catch(() => {}); loadModelStats().catch(() => {});
+                const result = await ZCAdmin.streamChat(body, { base, onDelta: (content) => { waiting.content = content; paintChat(); } });
+                waiting.content = result.content;
+                const requestId = result.requestId;
+                const tokens = result.tokens;
+                const reasoningTokens = result.reasoningTokens;
+                const elapsed = performance.now() - started; $('#chatStatus').textContent = 'Success · HTTP ' + result.status + ' · ' + Math.round(elapsed) + ' ms' + (tokens ? ' · ' + tokens + ' tokens' : '');
+                metaChips('#chatMeta', [{ label: 'HTTP ' + result.status, tone: 'green' }, { label: Math.round(elapsed) + ' ms' }, { label: body.stream ? 'stream' : 'non-stream' }, { label: model }, tokens ? { label: num(tokens) + ' tokens' } : null, reasoningTokens !== null ? { label: num(reasoningTokens) + ' reasoning tokens' } : null, requestId ? { label: 'req ' + requestId.slice(0, 8) } : null]); loadRequests().catch(() => {}); loadModelStats().catch(() => {});
             } catch (e) { waiting.content = 'Request failed: ' + e.message; $('#chatStatus').textContent = 'Request failed · see response'; metaChips('#chatMeta', [{ label: 'failed', tone: 'red' }, { label: model }]); }
             finally { $('#chatSend').disabled = false; paintChat() }
         }
@@ -2513,8 +2456,8 @@ td { font-size:12.5px; line-height:1.5; }
         $('#addProviderBtn').onclick = () => providerForm();
         $('#addUserBtn').onclick = userForm;
         $('#usersRefresh').onclick = () => loadUsers().then(() => toast('Users refreshed')).catch(e => toast(e.message));
-        $('#schemaBtn').onclick = () => toast('Provider schema view is not available on this gateway — see the Laravel integration doc for POST /api/admin/providers.');
-        $('#syncAllBtn').onclick = async () => { try { await api('/api/admin/providers', {method:'POST', body: JSON.stringify({action:'sync'})}); toast('Provider sync done'); await loadProviders(); await loadModels(); } catch(e) { toast('Sync failed: ' + e.message); } };
+        $('#schemaBtn').onclick = () => toast('Provider schema view is not available on this gateway — use the admin provider route.');
+        $('#syncAllBtn').onclick = async () => { try { await ZCAdmin.providers.sync(); toast('Provider sync done'); await loadProviders(); await loadModels(); } catch(e) { toast('Sync failed: ' + e.message); } };
         $('#runtimeRefresh').onclick = () => loadRuntime().then(() => toast('Runtime refreshed')).catch(e => toast('Refresh failed: ' + e.message));
         $('#metricsRefresh').onclick = () => loadMetrics().then(() => toast('Metrics refreshed')).catch(e => toast('Refresh failed: ' + e.message));
         $('#logsRefresh').onclick = () => Promise.allSettled([loadRequests(), loadLogFile()]).then(() => toast('Request log and file tail refreshed'));
@@ -2531,15 +2474,18 @@ td { font-size:12.5px; line-height:1.5; }
         // --------------------------------------------------------- settings ---
         $('#baseUrl').value = state.base;
         $('#adminToken').value = state.token;
-        $('#authMode').value = state.authMode === 'bearer' ? 'Authorization: Bearer' : state.authMode === 'x-admin-token' ? 'x-admin-token' : 'No auth (local dev only)';
+        $('#authMode').value = state.authMode === 'x-admin-token' ? 'x-admin-token' : state.authMode === 'none' ? 'No auth (local dev only)' : state.authMode === 'bearer' ? 'Authorization: Bearer' : 'x-api-key';
         $('#timeout').value = String(state.timeout);
-        $('#chatBase').value = state.base.replace(/\/$/, '') + '/v1';
+        $('#chatBase').value = ZCAdmin.chatBaseUrl();
         if ($('#modelStatsWindow')) $('#modelStatsWindow').value = String(state.modelStatsWindow);
         if ($('#logFile')) $('#logFile').value = state.logName;
 
         function readAuthMode() {
             const value = $('#authMode').value;
-            return value === 'x-admin-token' ? 'x-admin-token' : value === 'No auth (local dev only)' ? 'none' : 'bearer';
+            if (value === 'x-admin-token') return 'x-admin-token';
+            if (value === 'No auth (local dev only)') return 'none';
+            if (value === 'Authorization: Bearer') return 'bearer';
+            return 'x-api-key';
         }
 
         $('#saveSettings').onclick = () => {
@@ -2553,7 +2499,8 @@ td { font-size:12.5px; line-height:1.5; }
             localStorage.setItem('zg.auth', state.authMode);
             localStorage.setItem('zg.timeout', String(state.timeout));
             sessionStorage.setItem('zg.token', state.token);
-            $('#chatBase').value = state.base + '/v1';
+            applyAdminClient();
+            $('#chatBase').value = ZCAdmin.chatBaseUrl();
             renderTransportExample();
             if (state.ws) { try { state.ws.close() } catch { } state.ws = null }
             toast('Connection settings saved');
@@ -2571,9 +2518,9 @@ td { font-size:12.5px; line-height:1.5; }
         $('#testConnection').onclick = async () => {
             const base = $('#baseUrl').value.trim().replace(/\/$/, '');
             try {
-                const response = await fetch(base + '/health', { headers: authHeaders() });
-                const body = await response.json();
-                toast('HTTP ' + response.status + ' · ' + (body.ok ? 'ok' : 'unknown') + ' · ' + (body.servedModels ?? '?') + ' models');
+                const out = await ZCAdmin.healthTest(base);
+                const body = (out && out.body) || {};
+                toast('HTTP ' + out.status + ' · ' + (body.ok ? 'ok' : 'unknown') + ' · ' + (body.servedModels ?? '?') + ' models');
             } catch (e) { toast('Connection failed: ' + e.message) }
         };
 
@@ -2590,29 +2537,24 @@ td { font-size:12.5px; line-height:1.5; }
             metaChips('#apiMeta', []);
             $('#apiOutput').textContent = 'Requesting ' + method + ' ' + path + ' …';
             try {
-                const started = performance.now();
-                const response = await fetch(state.base.replace(/\/$/, '') + path, { method, headers: { ...authHeaders(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body || undefined, signal: AbortSignal.timeout(state.timeout) });
-                const requestId = response.headers.get('x-request-id');
-                const errorCode = response.headers.get('x-error-code');
-                const isEventStream = (response.headers.get('content-type') || '').includes('text/event-stream');
-                let text = '';
-                if (isEventStream && response.body) {
-                    const reader = response.body.getReader();
-                    const decoder = new TextDecoder();
-                    while (true) {
-                        const part = await reader.read();
-                        if (part.done) break;
-                        text += decoder.decode(part.value, { stream: true });
-                        $('#apiOutput').textContent = `HTTP ${response.status} · streaming ${method} ${path}\n\n${text}`;
-                    }
-                    text += decoder.decode();
-                } else text = await response.text();
-                const elapsed = performance.now() - started;
-                let parsed; try { parsed = isEventStream ? text : JSON.parse(text) } catch { parsed = text }
+                
+                const res = await ZCAdmin.consoleRequest({
+                    method: method,
+                    path: path,
+                    body: body,
+                    timeout: state.timeout,
+                    onChunk: (text) => { $('#apiOutput').textContent = `${method} ${path} · streaming\n\n${text}`; }
+                });
+                const requestId = res.requestId;
+                const errorCode = res.errorCode;
+                const elapsed = res.elapsed;
+                const isEventStream = res.isEventStream;
+                const text = res.text;
+                let parsed; try { parsed = res.parsed } catch { parsed = text }
                 const usage = parsed && typeof parsed === 'object' ? parsed.usage : null;
                 const answered = parsed && typeof parsed === 'object' && parsed.model ? parsed.model : requestedModel;
                 metaChips('#apiMeta', [
-                    { label: 'HTTP ' + response.status, tone: response.ok ? 'green' : 'red' },
+                    { label: 'HTTP ' + res.status, tone: res.ok ? 'green' : 'red' },
                     { label: Math.round(elapsed) + ' ms' },
                     answered ? { label: 'model ' + answered } : null,
                     usage && usage.total_tokens ? { label: num(usage.total_tokens) + ' tokens' } : null,
@@ -2620,13 +2562,13 @@ td { font-size:12.5px; line-height:1.5; }
                     errorCode ? { label: errorCode, tone: 'red' } : null
                 ]);
                 $('#apiOutput').textContent = [
-                    'HTTP ' + response.status + ' · ' + Math.round(elapsed) + ' ms' + (requestId ? ' · req ' + requestId : '') + (errorCode ? ' · ' + errorCode : ''),
+                    'HTTP ' + res.status + ' · ' + Math.round(elapsed) + ' ms' + (requestId ? ' · req ' + requestId : '') + (errorCode ? ' · ' + errorCode : ''),
                     '',
                     typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2)
                 ].join('\n');
                 // A real inference call just changed the per-model numbers; pull
                 // them now instead of waiting for the 15 s refresh tick.
-                if (method === 'POST' && path.startsWith('/v1/')) {
+                if (method === 'POST' && ZCAdmin.isInferenceRoute(path)) {
                     loadRequests().catch(() => { });
                     loadModelStats().catch(() => { });
                 }
@@ -2653,13 +2595,14 @@ td { font-size:12.5px; line-height:1.5; }
 <script>
         // ── Phase AY: service mapping, agents, connectors, conversations,
         // email/password users, model test + playground, default-password
-        // warning. Thin shell: every feature is an /api/admin/* call.
+        // warning. Thin shell: every feature is an admin API call.
         (function ayAdoptSession() {
             try {
                 var t = sessionStorage.getItem('zc_session_token');
                 if (t && !state.token) {
                     state.token = t;
                     state.authMode = 'Authorization: Bearer';
+                    if (typeof applyAdminClient === 'function') applyAdminClient();
                     if (typeof refreshAll === 'function') refreshAll(true);
                 }
             } catch (_) { }
@@ -2667,7 +2610,7 @@ td { font-size:12.5px; line-height:1.5; }
 
         async function ayCheckDefaultPassword() {
             try {
-                const body = await api('/api/admin/users');
+                const body = await ZCAdmin.users.list();
                 const flagged = (body.users || []).filter(u => u.mustChangePassword);
                 const banner = $('#ayDefaultPwBanner');
                 if (!banner) return;
@@ -2685,7 +2628,7 @@ td { font-size:12.5px; line-height:1.5; }
             const pw = window.prompt('New password (at least 6 characters):');
             if (!pw) return;
             try {
-                await api('/api/admin/users/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify({ password: pw }) });
+                await ZCAdmin.users.update(id, { password: pw });
                 toast('Password changed');
                 await ayCheckDefaultPassword();
                 if (typeof loadUsers === 'function') await loadUsers().catch(() => { });
@@ -2694,7 +2637,7 @@ td { font-size:12.5px; line-height:1.5; }
 
         // Users: email + password aware (overrides the API-key-only view).
         async function loadUsers() {
-            const body = await api('/api/admin/users');
+            const body = await ZCAdmin.users.list();
             users = (body.users || []).map(u => ({
                 id: u.id, username: u.name, name: u.name, email: u.email || '',
                 role: u.role, enabled: u.enabled !== false, createdAt: u.createdAt,
@@ -2720,12 +2663,12 @@ td { font-size:12.5px; line-height:1.5; }
                 '</div></td></tr>').join('') ||
                 '<tr><td colspan="7" class="muted">No users yet</td></tr>';
             $('#usersTable').innerHTML = rows;
-            $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userDisable), { method: 'PUT', body: JSON.stringify({ enabled: false }) }); await loadUsers(); } catch (e) { toast(e.message); } });
-            $$('[data-user-enable]').forEach(b => b.onclick = async () => { try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userEnable), { method: 'PUT', body: JSON.stringify({ enabled: true }) }); await loadUsers(); } catch (e) { toast(e.message); } });
+            $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await ZCAdmin.users.update(b.dataset.userDisable, { enabled: false }); await loadUsers(); } catch (e) { toast(e.message); } });
+            $$('[data-user-enable]').forEach(b => b.onclick = async () => { try { await ZCAdmin.users.update(b.dataset.userEnable, { enabled: true }); await loadUsers(); } catch (e) { toast(e.message); } });
             $$('[data-user-reset]').forEach(b => b.onclick = () => ayResetPassword(b.dataset.userReset));
             $$('[data-user-delete]').forEach(b => b.onclick = async () => {
                 if (!window.confirm('Delete this user?')) return;
-                try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userDelete), { method: 'DELETE' }); await loadUsers(); }
+                try { await ZCAdmin.users.remove(b.dataset.userDelete); await loadUsers(); }
                 catch (e) { toast(e.message); }
             });
         }
@@ -2740,7 +2683,7 @@ td { font-size:12.5px; line-height:1.5; }
                     const pw = $('#ufPassword').value;
                     if (pw) body.password = pw;
                     try {
-                        const created = await api('/api/admin/users', { method: 'POST', body: JSON.stringify(body) });
+                        const created = await ZCAdmin.users.create(body);
                         closeModal();
                         openModal('Copy this API key now', '<p class="sub">This secret is displayed once. Store it securely before closing.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>' + esc(created.apiKey) + '</textarea><button class="btn small" id="copyUserKey">Copy key</button>', []);
                         $('#copyUserKey').onclick = () => navigator.clipboard.writeText(created.apiKey).then(() => toast('API key copied'));
@@ -2752,7 +2695,7 @@ td { font-size:12.5px; line-height:1.5; }
 
         // Models: catalogue with alias + provider state, Test + Playground.
         async function loadModels() {
-            const body = await api('/api/admin/provider-models');
+            const body = await ZCAdmin.models.providerModels();
             models = [];
             for (const pr of body.providers || []) {
                 for (const m of pr.models || []) {
@@ -2801,7 +2744,7 @@ td { font-size:12.5px; line-height:1.5; }
             const slot = document.getElementById('ay-test-' + id.replace(/[^a-zA-Z0-9_-]/g, '_'));
             if (slot) slot.textContent = 'Testing…';
             try {
-                const out = await api('/api/admin/models/test', { method: 'POST', body: JSON.stringify({ provider: m.providerId, model: m.name }) });
+                const out = await ZCAdmin.models.test(m.providerId, m.name);
                 if (slot) slot.textContent = out.ok
                     ? 'OK in ' + out.ms + ' ms — ' + (out.answer || '')
                     : 'Failed in ' + out.ms + ' ms — ' + (out.error || 'provider-failed');
@@ -2814,7 +2757,7 @@ td { font-size:12.5px; line-height:1.5; }
             sel.innerHTML = usable.map(m => '<option value="' + esc(m.alias) + '">' + esc(m.alias) + ' (' + esc(m.provider) + ')</option>').join('') || '<option value="">no models</option>';
             if (usable.some(m => m.alias === old)) sel.value = old;
             const base = $('#chatBase');
-            if (base && !base.value) base.value = location.origin + '/v1';
+            if (base && !base.value) base.value = ZCAdmin.chatBaseUrl(location.origin);
         }
 
         // Providers: add a Test button (backend action test existed, UI did not).
@@ -2841,7 +2784,7 @@ td { font-size:12.5px; line-height:1.5; }
             $$('[data-provider-edit]').forEach(b => b.onclick = () => providerForm(b.dataset.providerEdit));
             $$('[data-provider-test]').forEach(b => b.onclick = async () => {
                 try {
-                    const out = await api('/api/admin/providers', { method: 'POST', body: JSON.stringify({ action: 'test', id: b.dataset.providerTest }) });
+                    const out = await ZCAdmin.providers.test(b.dataset.providerTest);
                     toast('Provider test OK: ' + out.count + ' models in ' + out.ms + ' ms');
                 } catch (e) { toast('Provider test failed: ' + e.message); }
             });
@@ -2851,7 +2794,7 @@ td { font-size:12.5px; line-height:1.5; }
         }
         if ($('#syncAllBtn')) $('#syncAllBtn').onclick = async () => {
             try {
-                await api('/api/admin/providers', { method: 'POST', body: JSON.stringify({ action: 'sync' }) });
+                await ZCAdmin.providers.sync();
                 toast('Provider sync done');
                 await loadProviders(); await loadModels();
                 if ($('#view-services')?.classList.contains('active')) await loadAyServices();
@@ -2863,7 +2806,7 @@ td { font-size:12.5px; line-height:1.5; }
         // (smart-route-group style: many providers, many models).
         let ayCatalogue = [];
         async function ayLoadCatalogue() {
-            const body = await api('/api/admin/provider-models');
+            const body = await ZCAdmin.models.providerModels();
             ayCatalogue = body.providers || [];
             return ayCatalogue;
         }
@@ -2872,7 +2815,7 @@ td { font-size:12.5px; line-height:1.5; }
             if (!box) return;
             box.innerHTML = '<div class="panel"><div class="panel-body loading-state">Loading service mappings…</div></div>';
             try {
-                const [catalogue, svc] = await Promise.all([ayLoadCatalogue(), api('/api/admin/services')]);
+                const [catalogue, svc] = await Promise.all([ayLoadCatalogue(), ZCAdmin.services.list()]);
                 const services = svc.services || [];
                 if (!services.length) {
                     box.innerHTML = '<div class="panel"><div class="empty"><div class="empty-icon">◇</div><strong>No services returned</strong><p>The admin API did not return any service mappings.</p></div></div>';
@@ -2932,13 +2875,13 @@ td { font-size:12.5px; line-height:1.5; }
                 for (const key of wanted) {
                     if (!current.has(key)) {
                         const [provider, model] = key.split('::');
-                        await api('/api/admin/services/' + encodeURIComponent(service) + '/models', { method: 'POST', body: JSON.stringify({ provider, model }) });
+                        await ZCAdmin.services.map(service, provider, model);
                     }
                 }
                 for (const key of current) {
                     if (!wanted.has(key)) {
                         const [provider, model] = key.split('::');
-                        await api('/api/admin/services/' + encodeURIComponent(service) + '/models', { method: 'DELETE', body: JSON.stringify({ provider, model }) });
+                        await ZCAdmin.services.unmap(service, provider, model);
                     }
                 }
                 toast(service + ' mapping saved');
@@ -2951,7 +2894,7 @@ td { font-size:12.5px; line-height:1.5; }
             const box = $('#ayAgentsBox'); if (!box) return;
             box.innerHTML = 'Loading…';
             try {
-                const [catalogue, body] = await Promise.all([ayLoadCatalogue(), api('/api/admin/agents')]);
+                const [catalogue, body] = await Promise.all([ayLoadCatalogue(), ZCAdmin.agents.list()]);
                 const options = catalogue.flatMap(pr => (pr.models || []).map(m =>
                     '<option value="' + esc(m.model) + '">' + esc(pr.id) + ' / ' + esc(m.alias || m.model) + ' (' + esc(m.model) + ')</option>')).join('');
                 box.innerHTML = '<div class="table-wrap" style="border:0"><table><thead><tr><th>AGENT</th><th>ALIAS</th><th>CURRENT MODEL</th><th>MAP TO MODEL</th><th>ACTION</th></tr></thead><tbody>' +
@@ -2968,7 +2911,7 @@ td { font-size:12.5px; line-height:1.5; }
                 $$('[data-ay-agent-save]').forEach(b => b.onclick = async () => {
                     const sel = document.getElementById('ay-agent-model-' + b.dataset.ayAgentSave);
                     try {
-                        await api('/api/admin/agents', { method: 'POST', body: JSON.stringify({ id: b.dataset.ayAgentSave, model: sel.value }) });
+                        await ZCAdmin.agents.save({ id: b.dataset.ayAgentSave, model: sel.value });
                         toast('Agent model saved — next chat uses it');
                         await loadAyAgents();
                     } catch (e) { toast('Agent save failed: ' + e.message); }
@@ -2987,7 +2930,7 @@ td { font-size:12.5px; line-height:1.5; }
             box.innerHTML = 'Loading…';
             try {
                 const [list, usage] = await Promise.all([
-                    api('/api/admin/connectors'), api('/api/admin/connector-usage'),
+                    ZCAdmin.connectors.list(), ZCAdmin.connectors.usage(),
                 ]);
                 const cards = (list.connectors || []).map(c => {
                     const fields = AY_CONNECTOR_FIELDS[c.name] || [];
@@ -3023,7 +2966,7 @@ td { font-size:12.5px; line-height:1.5; }
                         if (el && el.value.trim()) credentials[f] = el.value.trim();
                     }
                     try {
-                        await api('/api/admin/connectors/' + encodeURIComponent(name) + '/connect', { method: 'POST', body: JSON.stringify({ credentials }) });
+                        await ZCAdmin.connectors.connect(name, credentials);
                         toast(name + ' connected');
                         await loadAyConnectors();
                     } catch (e) { toast('Connect failed: ' + e.message); }
@@ -3031,7 +2974,7 @@ td { font-size:12.5px; line-height:1.5; }
                 $$('[data-ay-conn-disconnect]').forEach(b => b.onclick = async () => {
                     if (!window.confirm('Disconnect ' + b.dataset.ayConnDisconnect + '?')) return;
                     try {
-                        await api('/api/admin/connectors/' + encodeURIComponent(b.dataset.ayConnDisconnect) + '/disconnect', { method: 'DELETE' });
+                        await ZCAdmin.connectors.disconnect(b.dataset.ayConnDisconnect);
                         toast('Disconnected');
                         await loadAyConnectors();
                     } catch (e) { toast('Disconnect failed: ' + e.message); }
@@ -3044,7 +2987,7 @@ td { font-size:12.5px; line-height:1.5; }
             const box = $('#ayConversationsBox'); if (!box) return;
             box.innerHTML = 'Loading…';
             try {
-                const body = await api('/api/admin/sessions');
+                const body = await ZCAdmin.conversations.sessions();
                 box.innerHTML = (body.users || []).map(g =>
                     '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
                     '<div class="panel-title">' + esc(g.user.name) + ' (' + esc(g.user.role) + ')</div>' +
@@ -3064,7 +3007,7 @@ td { font-size:12.5px; line-height:1.5; }
                     '</div></div>').join('') || '<div class="muted">No users</div>';
                 $$('[data-ay-conv-view]').forEach(b => b.onclick = async () => {
                     try {
-                        const out = await api('/api/admin/conversations/' + encodeURIComponent(b.dataset.ayConvView));
+                        const out = await ZCAdmin.conversations.get(b.dataset.ayConvView);
                         openModal('Conversation — ' + (out.conversation.title || out.conversation.id),
                             '<div style="max-height:55vh;overflow:auto">' +
                             (out.messages || []).map(m => '<p><strong>' + esc(m.role) + ':</strong> ' + esc(m.content) + '</p>').join('') +
@@ -3074,7 +3017,7 @@ td { font-size:12.5px; line-height:1.5; }
                 $$('[data-ay-conv-delete]').forEach(b => b.onclick = async () => {
                     if (!window.confirm('Delete this conversation?')) return;
                     try {
-                        await api('/api/admin/conversations/' + encodeURIComponent(b.dataset.ayConvDelete), { method: 'DELETE' });
+                        await ZCAdmin.conversations.remove(b.dataset.ayConvDelete);
                         toast('Conversation deleted');
                         await loadAyConversations();
                     } catch (e) { toast('Delete failed: ' + e.message); }

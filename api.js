@@ -68,7 +68,9 @@ const { loadProcessEnv, DEFAULTS, resolveRuntimePaths } = require("./lib/env");
 const { limit: sizeLimit, trimMessages } = require("./lib/size-budget");
 const { boot, loadDisabledState } = require("./provider/models/boot-wiring");
 const { loadDbProviders, syncProviders } = require("./provider/models/provider-mirror");
+const { syncAgentProviders } = require("./lib/foundation/bootstrap-seed");
 const secretStore = require("./lib/secret-store");
+const moduleCatalog = require("./lib/module-catalog");
 // Phase Y (#20): provider admin — save/test/sync/validate/delete.
 const {
   createProviderAdmin,
@@ -141,7 +143,7 @@ const { createLockLog } = require("./modules/locks/locks");
 const { searchSessions, MAX_QUERY_LENGTH } = require("./modules/session-search/session-search");
 // Phase AD: narrow CORS (P2 gap #62) — explicit origin allowlist.
 const { createCors } = require("./modules/cors/cors");
-// Phase X: auto-setup (P2 gap #10) — .missionbarisal editor config.
+// Phase X: auto-setup (P2 gap #10) — .zombie editor config.
 const { createAutoSetup, MCP_TIMEOUT_MS } = require("./modules/auto-setup/auto-setup");
 // Phase Z: agent-call markers (P2 gap #39) — [CALL:agent-id] task [/CALL].
 const { createAgentCaller } = require("./modules/agent-call/agent-call");
@@ -167,9 +169,11 @@ const { createWorkingDirManager } = require("./modules/web/working-dir");
 const { createNodeFsSeam } = require("./modules/web/node-fs-seam");
 const { createProjectMemory } = require("./modules/project-memory");
 const { workspaceFingerprint, readTextCached, ensureWorkspacePaths } = require("./modules/workspace");
-const { MCPClientManager } = require("./external-mcp/mcp-client");
-const externalMcp = require("./external-mcp/external-mcp");
+const urlGuard = require("./lib/url-guard");
+const { createMcpRegistry } = require("./modules/mcp-registry/mcp-registry");
 const { normalize, DIALECTS } = require("./normalizer/index");
+const { createNormalizeResponse } = require("./normalizer/api-response");
+const normalizeApiResponse = createNormalizeResponse({});
 const { resolveSetting, ConfigError, getRuntimeConfig, getRuntimeValue, setRuntimeConfigValue, MUTABLE_RUNTIME_KEYS } = require("./modules/config");
 const { runDbRetention, RETENTION_INTERVAL_MS } = require("./modules/db-retention");
 // Phase AS: OpenAI-compatible completion surface — the token estimator
@@ -248,7 +252,7 @@ const state = {
   cors: null,        // CORS origin allowlist (Phase AD: gap #62, explicit allowlist + loopback self-origin)
   pusher: null,      // in-house SSE pusher (Phase AF: gap #72, GET /api/events, channel mission-barisal)
   transport: null,   // transport adapter (Phase AE: gap #68; GET /api/transports reads its describePublic(), Phase AG #79)
-  setup: null,       // Phase X auto-setup results (gap #10, .missionbarisal files)
+  setup: null,       // Phase X auto-setup results (gap #10, .zombie files)
   connectRequireApiKey: true, // Phase V (#132): read at boot from CONNECT_REQUIRE_API_KEY, default true
   providerAdmin: null, // Phase Y (#20): provider admin (save/test/sync/delete)
   identity: null,      // loaded identity.json (GET /identity; null = missing)
@@ -313,6 +317,14 @@ function refreshServed() {
   state.served = rows.map((r) => r.name);
   return state.served;
 }
+function syncAgentMap() {
+  if (!state.db) return null;
+  try {
+    return syncAgentProviders(state.db);
+  } catch (_) {
+    return null;
+  }
+}
 // The distinct aliases for the served models, in served order. A served
 // model with no alias is not listable (fail-closed: it is not requestable
 // by alias, so listing it would only leak the real name).
@@ -356,7 +368,7 @@ function stripMcpServer(s) {
     lastSeen: s.lastSeen,
   };
   if (typeof s.url === "string" && s.url) {
-    const scrubbed = externalMcp.scrubRemoteUrl(s.url);
+    const scrubbed = urlGuard.scrubRemoteUrl(s.url);
     if (scrubbed) out.url = scrubbed;
   }
   return out;
@@ -650,9 +662,9 @@ function saveAgentTurn(agentId, contextCtx, input, answer) {
 }
 
 function chatToolExecutor() {
-  const local = createBuiltinExecutor().execute;
-  return async (call) => {
-    const result = await local(call);
+  const local = (call, ctx) => createBuiltinExecutor({ workingDir: APP_ROOT }).execute(call, ctx);
+  return async (call, ctx) => {
+    const result = await local(call, ctx);
     if (!result || result.reason !== "unknown-tool") return result;
     const reply = await runExternalTool(call.name, call.args);
     if (process.env.ZC_DEBUG_TOOLS === "1") console.log("[DBG-EXEC] " + call.name + " -> " + JSON.stringify(reply).slice(0, 200));
@@ -661,15 +673,17 @@ function chatToolExecutor() {
 }
 
 async function runExternalTool(fullName, args) {
+  const registry = state.mcpRegistry;
+  if (!registry) return { error: "unknown-tool" };
   let hit;
   try {
-    hit = externalMcp.getAllTools().find((t) => t.fullName === fullName);
+    hit = registry.getAllTools().find((t) => t.fullName === fullName);
   } catch (_) {
     hit = null;
   }
   if (!hit) return { error: "unknown-tool" };
   try {
-    const reply = await externalMcp.call(hit.serverName, hit.name, args && typeof args === "object" ? args : {});
+    const reply = await registry.call(hit.serverName, hit.name, args && typeof args === "object" ? args : {});
     if (reply && Array.isArray(reply.content)) return { content: reply.content };
     return { error: "tool-failed" };
   } catch (_) {
@@ -680,7 +694,7 @@ async function runExternalTool(fullName, args) {
 function offeredMcpTools(allowedNames) {
   let list;
   try {
-    list = externalMcp.getAllTools();
+    list = state.mcpRegistry ? state.mcpRegistry.getAllTools() : [];
   } catch (_) {
     return [];
   }
@@ -1752,7 +1766,7 @@ async function runChatLoop(body, makeChat, usageCtx, contextCtx, openai) {
     called.answer, route.agentId, counter, usageCtx, contextCtx,
     {
       dispatch: (call) => dispatch(session, call),
-      execute: createBuiltinExecutor().execute,
+      execute: createBuiltinExecutor({ workingDir: APP_ROOT }).execute,
       dispatcherTool,
     },
   );
@@ -1995,7 +2009,7 @@ async function executeWsMcpTool(workingDir, tool, args) {
     tool,
     args,
     isEnabled: (name) => !state.usage || state.usage.isToolEnabled(name),
-    executeBuiltin: (call) => createBuiltinExecutor().execute(call),
+    executeBuiltin: (call) => createBuiltinExecutor({ workingDir }).execute(call),
     executeExternal: (call) => runExternalTool(call.name, call.args),
     executeConnector: (call) => runConnectorTool(call),
   });
@@ -2151,7 +2165,7 @@ async function handleMission(body, usageCtx, contextCtx) {
         finalRaw, combinerId, counter, usageCtx, contextCtx,
         {
           dispatch: (call) => dispatch(missionSession, call),
-          execute: createBuiltinExecutor().execute,
+          execute: createBuiltinExecutor({ workingDir: APP_ROOT }).execute,
           dispatcherTool: missionDispatcher,
         },
       );
@@ -2490,7 +2504,7 @@ const MCP_HTTP_SESSION_CAP = 100;
 function mcpToolRegister() {
   let external = [];
   try {
-    external = externalMcp.getAllTools() || [];
+    external = state.mcpRegistry ? state.mcpRegistry.getAllTools() : [];
   } catch (_) {
     external = [];
   }
@@ -2839,8 +2853,8 @@ function createHttpHandler() {
       // the stored verify_token; POST is checked by HMAC signature,
       // so "public" here means "Meta-authenticated", not open.
       const isPublic =
-        (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/" || url.pathname === "/chat" || url.pathname === "/admin" || url.pathname === "/client" || /^\/chat\/project\/[^/]+$/.test(url.pathname) || url.pathname.startsWith("/assets/"))) ||
-        (req.method === "POST" && (url.pathname === "/api/auth/verify" || url.pathname === "/api/auth/login" || url.pathname === "/api/auth/register")) ||
+        (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/" || url.pathname === "/chat" || url.pathname === "/admin" || url.pathname === "/client" || url.pathname === "/modules" || url.pathname === "/api/modules" || url.pathname === "/api/mcp-registry" || /^\/chat\/project\/[^/]+$/.test(url.pathname) || url.pathname.startsWith("/assets/"))) ||
+        (req.method === "POST" && (url.pathname === "/api/auth/verify" || url.pathname === "/api/auth/login" || url.pathname === "/api/auth/register" || url.pathname === "/api/modules/ask")) ||
         ((req.method === "GET" || req.method === "POST") &&
           (url.pathname === "/api/connectors/messenger/webhook" || url.pathname === "/api/connectors/whatsapp/webhook"));
       const isConnect = req.method === "POST" && url.pathname === "/api/connect";
@@ -2896,10 +2910,10 @@ function createHttpHandler() {
           // child is spawned/stopped with the DB-stored token (see
           // lib/connectors/index.js). Other connectors need no process.
           onConnectorConnected: async (name) => {
-            if (name === "facebook-ads") await connectors.startAdsMcp(state.db, externalMcp, APP_ROOT);
+            if (name === "facebook-ads") await connectors.startAdsMcp(state.db, state.mcpRegistry, APP_ROOT);
           },
           onConnectorDisconnected: async (name) => {
-            if (name === "facebook-ads") await connectors.stopAdsMcp(externalMcp);
+            if (name === "facebook-ads") await connectors.stopAdsMcp(state.mcpRegistry);
           },
         };
         if (await adminRoutes.handle(adminCtx, req, res, url.pathname, req.method)) return;
@@ -2955,8 +2969,8 @@ function createHttpHandler() {
       // Phase AX: GET /chat/project/:id serves the same chat page;
       // the project id is read from the URL by the page itself.
       const projectMatch = /^\/chat\/project\/([^/]+)$/.exec(url.pathname);
-      const PAGE_FILES = { "/admin": "admin.html", "/client": "client.html" };
-      if (req.method === "GET" && (url.pathname === "/chat" || url.pathname === "/admin" || url.pathname === "/client" || projectMatch)) {
+      const PAGE_FILES = { "/admin": "admin.html", "/client": "client.html", "/modules": "modules.html" };
+      if (req.method === "GET" && (url.pathname === "/chat" || url.pathname === "/admin" || url.pathname === "/client" || url.pathname === "/modules" || projectMatch)) {
         try {
           const html = fs.readFileSync(path.join(APP_ROOT, "public", PAGE_FILES[url.pathname] || "chat.html"), "utf8");
           res.writeHead(200, { ...trustHeaders(), "Content-Type": "text/html; charset=utf-8" });
@@ -3248,7 +3262,8 @@ function createHttpHandler() {
           ok: true, server: "ZombieCoder", version: VERSION,
           endpoints: [
             "GET /health", "GET /api/version",
-            "GET / (home page, text/html)", "GET /chat", "GET /chat/project/:id", "GET /admin", "GET /client",
+            "GET / (home page, text/html)", "GET /chat", "GET /chat/project/:id", "GET /admin", "GET /client", "GET /modules",
+            "GET /api/modules", "POST /api/modules/ask", "GET /api/mcp-registry",
             "GET /api/chat/export",
             "GET /v1/models", "GET /api/v0/models", "GET /api/v1/models",
             "POST /v1/chat/completions", "POST /v1/completions", "POST /v1/embeddings",
@@ -3783,7 +3798,7 @@ function createHttpHandler() {
         // Only a known tool can be toggled (a typo would create a useless
         // override). Known = the builtins + the MCP tools the gateway sees.
         const known = new Set(BUILTIN_TOOLS.map((t) => t.name));
-        for (const t of externalMcp.getAllTools()) {
+        for (const t of (state.mcpRegistry ? state.mcpRegistry.getAllTools() : [])) {
           for (const name of [t && t.name, t && t.fullName]) {
             if (typeof name === "string" && name) known.add(name);
           }
@@ -3816,7 +3831,10 @@ function createHttpHandler() {
         const action = String((body && body.action) || "").toLowerCase();
         if (action === "save") {
           const out = await state.providerAdmin.saveProvider(body);
-          if (out.ok) refreshServed();
+          if (out.ok) {
+            syncAgentMap();
+            refreshServed();
+          }
           sendJson(res, out.ok ? 200 : (out.status || 400), out);
           return;
         }
@@ -3833,7 +3851,10 @@ function createHttpHandler() {
             } catch (_) { /* provider-admin reports the missing base */ }
           }
           const out = await state.providerAdmin.testProvider(body);
-          if (out.ok && out.persisted) refreshServed();
+          if (out.ok && out.persisted) {
+            syncAgentMap();
+            refreshServed();
+          }
           sendJson(res, out.ok ? 200 : (out.status || 400), out);
           return;
         }
@@ -3854,6 +3875,7 @@ function createHttpHandler() {
               db: state.db,
               providers: envList,
             });
+            syncAgentMap();
             refreshServed();
             sendJson(res, 200, { ...out, envMirror });
           } else {
@@ -3869,7 +3891,10 @@ function createHttpHandler() {
             id: body && body.id,
             enabled: action === "toggle" ? undefined : action === "enable",
           });
-          if (out.ok) refreshServed();
+          if (out.ok) {
+            syncAgentMap();
+            refreshServed();
+          }
           sendJson(res, out.ok ? 200 : (out.status || 400), out);
           return;
         }
@@ -3900,6 +3925,7 @@ function createHttpHandler() {
           if (out.wasCustom) {
             syncProviders({ db: state.db, providers: buildEnvProviders(process.env) });
           }
+          syncAgentMap();
           refreshServed();
         }
         sendJson(res, out.ok ? 200 : (out.status || 400), out);
@@ -4284,7 +4310,7 @@ function createHttpHandler() {
         // Pass the live tools (BUILTIN_TOOLS carry inputSchema; external
         // tools carry fullName + inputSchema) so the manifest is computed
         // from schemas, not from a hardcoded count.
-        const allTools = BUILTIN_TOOLS.concat(externalMcp.getAllTools());
+        const allTools = BUILTIN_TOOLS.concat(state.mcpRegistry ? state.mcpRegistry.getAllTools() : []);
         sendJson(res, 200, { ok: true, manifest: toolsManifest(allTools) });
         return;
       }
@@ -4448,7 +4474,7 @@ function createHttpHandler() {
         sendJson(res, 200, {
           ok: true,
           servers,
-          tools: externalMcp.getAllTools(),
+          tools: state.mcpRegistry ? state.mcpRegistry.getAllTools() : [],
         });
         return;
       }
@@ -4501,9 +4527,8 @@ function createHttpHandler() {
       }
       if (req.method === "GET" && url.pathname === "/api/transports") {
         // Phase AG (#79): the live transport inventory. Admin-only:
-        // the old code served this route to the admin panel alone
-        // (zombiebd-copy/tests/admin-chat-e2e-check.js panel routes,
-        // always with the admin token), and listener state (ports,
+        // the old code served this route to the admin panel alone,
+        // always with the admin token, and listener state (ports,
         // UDS state, connection counts) is server internals — the
         // same reason /api/domain is admin-only. The handler gate
         // above already 401s without auth; requireAdmin adds 403
@@ -4534,9 +4559,8 @@ function createHttpHandler() {
       }
       if (req.method === "GET" && url.pathname === "/api/pusher-config") {
         // Phase AH (#88): the in-house pusher's public config.
-        // Admin-only: the old route answered the admin panel alone
-        // (zombiebd-copy/tests/admin-chat-e2e-check.js panel routes,
-        // always with the admin token), and listener state (caps,
+        // Admin-only: the old route answered the admin panel alone,
+        // always with the admin token, and listener state (caps,
         // live subscriber count) is server internals — the same
         // reason /api/transports is admin-only. The handler gate
         // above already 401s without auth; requireAdmin adds 403
@@ -4760,20 +4784,58 @@ function createHttpHandler() {
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/mcp-remote") {
-        sendJson(res, 200, { ok: true, servers: externalMcp.getStatus() });
+        sendJson(res, 200, { ok: true, servers: state.mcpRegistry ? state.mcpRegistry.getStatus() : [] });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/mcp-external") {
-        // The old dispatch split remote/external, but the module keeps one
-        // registry — both routes read the same status.
-        sendJson(res, 200, { ok: true, servers: externalMcp.getStatus() });
+        // One DB-backed registry serves both routes: they read the same list.
+        sendJson(res, 200, { ok: true, servers: state.mcpRegistry ? state.mcpRegistry.getStatus() : [] });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/modules") {
+        sendJson(res, 200, { ok: true, ...moduleCatalog.buildCatalog(APP_ROOT) });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/modules/ask") {
+        let body;
+        try {
+          body = await readBody(req);
+        } catch (e) {
+          sendJson(res, 400, { error: e.message });
+          return;
+        }
+        const question = body && typeof body.question === "string" ? body.question.trim() : "";
+        if (question.length < 1 || question.length > 500) {
+          sendJson(res, 400, { error: "invalid-question" });
+          return;
+        }
+        const catalog = moduleCatalog.buildCatalog(APP_ROOT);
+        sendJson(res, 200, { ok: true, ...moduleCatalog.answerQuestion(catalog, question) });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/mcp-registry") {
+        const registry = state.mcpRegistry;
+        const servers = registry ? registry.getStatus() : [];
+        const tools = registry
+          ? registry.getAllTools().map((tool) => ({
+              serverName: tool.serverName,
+              name: tool.name,
+              fullName: tool.fullName,
+            }))
+          : [];
+        sendJson(res, 200, {
+          ok: true,
+          transports: registry && Array.isArray(registry.transports) ? registry.transports : [],
+          servers,
+          tools,
+        });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/admin/mcp-connections") {
         if (!requireAdmin()) return;
         sendJson(res, 200, {
           ok: true,
-          external: externalMcp.getStatus(),
+          external: state.mcpRegistry ? state.mcpRegistry.getStatus() : [],
           clients: state.mcp.listServers().map(stripMcpServer),
         });
         return;
@@ -4924,14 +4986,14 @@ function createHttpHandler() {
       // only — the CORS module's app_origin for the public URL
       // (fallback http://localhost:<PORT> exactly as the old code),
       // the manifest's tool names from the same expression, and
-      // externalMcp.getStatus() for servers (Phase AM scrubbed it
+      // mcpRegistry.getStatus() for servers (Phase AM scrubbed it
       // at the source: stdio rows carry url "stdio" and no script
       // path, remote URLs carry no userinfo, tokens never leave the
       // module). No mutation exists on this path: POST falls through
-      // to the 404 at the end of the handler. The .missionbarisal
-      // mcp-config.json is deliberately not served: it holds an
-      // absolute UDS socket path, and MCP-over-UDS is not a live
-      // transport (Phase AE: -32601 mcp-over-uds-not-enabled).
+      // to the 404 at the end of the handler. The .zombie/ MCP config
+      // files are deliberately not served: a stdio entry can hold an
+      // absolute command path or env, and the live registry is the
+      // only source this route reports.
       if (req.method === "GET" && url.pathname === "/api/config/mcp") {
         if (!requireAdmin()) return;
         if (!state.cors) {
@@ -4956,10 +5018,10 @@ function createHttpHandler() {
             connect: publicUrl + "/api/connect",
             ws: wsProtocol + "://" + parsed.host,
           },
-          tools: BUILTIN_TOOLS.map((t) => t.name).concat(externalMcp.getAllTools().map((t) => t.fullName)),
+          tools: BUILTIN_TOOLS.map((t) => t.name).concat((state.mcpRegistry ? state.mcpRegistry.getAllTools() : []).map((t) => t.fullName)),
           timeout: MCP_TIMEOUT_MS,
-          servers: externalMcp.getStatus(),
-          source_keys: ["EXTERNAL_MCP_CONFIG", "EXTERNAL_MCP_URLS"],
+          servers: state.mcpRegistry ? state.mcpRegistry.getStatus() : [],
+          source_keys: ["mcp_servers"],
           read_only: true,
         });
         return;
@@ -5037,6 +5099,10 @@ function createHttpHandler() {
           sendJson(res, 400, { error: "raw is required" });
           return;
         }
+        if (body.format === "completion") {
+          sendJson(res, 200, normalizeApiResponse(body.raw, body.model));
+          return;
+        }
         sendJson(res, 200, normalize(body.raw, { dialect: body.dialect, provider: body.provider }));
         return;
       }
@@ -5044,7 +5110,7 @@ function createHttpHandler() {
       if (req.method === "POST" && url.pathname === "/api/mcp-remote/sync") {
         // Re-read the external MCP sources (servers.json + URLs) and
         // reconnect. The same loadAll() boot calls when configured.
-        const loaded = await externalMcp.loadAll();
+        const loaded = await state.mcpRegistry.loadAll();
         sendJson(res, 200, { ok: true, servers: Array.isArray(loaded) ? loaded : [] });
         return;
       }
@@ -5057,7 +5123,7 @@ function createHttpHandler() {
         if (!requireAdmin()) return;
         const body = await bodyOr400();
         if (body === null) return;
-        const out = await externalMcp.addRemoteServer(
+        const out = await state.mcpRegistry.addRemoteServer(
           { name: body.name, url: body.url },
           { allowPrivate: process.env.MCP_ALLOW_PRIVATE_URLS === "1" },
         );
@@ -5072,7 +5138,7 @@ function createHttpHandler() {
         if (!requireAdmin()) return;
         const body = await bodyOr400();
         if (body === null) return;
-        const out = await externalMcp.removeRemoteServer(body.name);
+        const out = await state.mcpRegistry.removeRemoteServer(body.name);
         if (!out.ok) {
           sendJson(res, out.error === "remote-not-found" ? 404 : 400, { error: out.error });
           return;
@@ -5402,7 +5468,7 @@ async function main() {
     return "data=" + dataDir;
   });
 
-  // Phase X (#10): auto-setup — create/merge the five .missionbarisal
+  // Phase X (#10): auto-setup — create/merge the six .zombie
   // editor config files under the project root. Only needs APP_ROOT +
   // identity, so it runs right after "paths". Never crashes boot: the
   // module reports every failure per file, and anything unexpected here
@@ -5748,6 +5814,7 @@ async function main() {
       setImmediate(() => {
         Promise.resolve(state.providerAdmin.syncProviders({}))
           .then((out) => {
+            syncAgentMap();
             refreshServed();
             console.log("[BOOT] catalog-sync ok changed=" + (out && out.changed ? out.changed : 0) +
               " served=" + (state.served || []).length);
@@ -5789,7 +5856,8 @@ async function main() {
       },
     });
     state.sessionStore = new SessionStore({ archiveDir: path.join(paths.dataDir, "sessions") });
-    state.mcp = new MCPClientManager(() => {});
+    state.mcpRegistry = createMcpRegistry(state.db);
+    state.mcp = state.mcpRegistry;
     const projectsRoot = path.join(paths.dataDir, "projects");
     fs.mkdirSync(projectsRoot, { recursive: true });
     state.projectsRoot = projectsRoot;
@@ -5808,27 +5876,25 @@ async function main() {
       (state.identity ? "" : " (identity.json missing — /identity 503s)");
   });
 
-  // External MCP servers: load only when configured (EXTERNAL_MCP_URLS,
-  // EXTERNAL_MCP_CONFIG, or external-mcp/servers.json). Otherwise the
-  // list is honestly empty and no process is spawned. A load failure
-  // is soft — the gateway still boots; the routes report the error.
-  // (Phase AM: EXTERNAL_MCP_CONFIG was missing here — a deployment
-  // pointing at its own server list got no MCP at boot until someone
-  // POSTed /api/mcp-remote/sync. The module reads that variable, so
-  // the boot check must honour it too.)
-  const mcpConfigured = !!process.env.EXTERNAL_MCP_URLS ||
-    !!process.env.EXTERNAL_MCP_CONFIG ||
-    fs.existsSync(path.join(APP_ROOT, "external-mcp", "servers.json"));
-  if (mcpConfigured) {
+  // MCP registry: rows live in the gateway DB (`mcp_servers`). Read them
+  // into memory without a network call; connect is explicit. The direct
+  // context7 import is seeded once when the table has no such row.
+  // Fail-soft: a load error never poisons boot.
+  try {
     const tMcp = Date.now();
-    try {
-      const loaded = await externalMcp.loadAll();
-      bootLog("mcp", "ok", (loaded ? loaded.length : 0) + " servers", Date.now() - tMcp);
-    } catch (e) {
-      bootLog("mcp", "FAIL", (e && e.message ? e.message : String(e)) + " — continuing without external MCP", Date.now() - tMcp);
+    const haveContext7 = state.mcpRegistry.listServers().some((s) => s.name === "context7");
+    if (!haveContext7) {
+      state.mcpRegistry.importServer({
+        name: "context7",
+        url: "https://mcp.context7.com/mcp",
+        transport: "http",
+        source: "seed",
+      });
     }
-  } else {
-    bootLog("mcp", "ok", "none configured");
+    const loaded = state.mcpRegistry.loadAll();
+    bootLog("mcp", "ok", loaded.length + " servers in DB", Date.now() - tMcp);
+  } catch (e) {
+    bootLog("mcp", "WARN", (e && e.message ? e.message : String(e)) + " — continuing", 0);
   }
   // Phase AV: restore the facebook-ads MCP child when the connector
   // store says it is connected — the token comes from the DB, never
@@ -5836,7 +5902,7 @@ async function main() {
   // the state and a connect/disconnect restarts the child.
   try {
     const tAv = Date.now();
-    const avNote = await connectors.bootConnect(state.db, externalMcp, APP_ROOT, (m) => bootLog("connectors", "WARN", m, 0));
+    const avNote = await connectors.bootConnect(state.db, state.mcpRegistry, APP_ROOT, (m) => bootLog("connectors", "WARN", m, 0));
     bootLog("connectors", "ok", avNote, Date.now() - tAv);
   } catch (e) {
     bootLog("connectors", "FAIL", (e && e.message ? e.message : String(e)) + " — continuing without connectors", 0);

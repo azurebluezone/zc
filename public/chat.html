@@ -2947,7 +2947,17 @@ function repeatBrowserSearch(query, engine) {
 }
 function toggleCanvas(){
  const panel=document.getElementById('canvasPanel'),editor=document.getElementById('canvasEditor');panel.classList.remove('hidden');
- if(!editor.value)editor.value=localStorage.getItem(STORAGE.CANVAS)||'<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,sans-serif;padding:24px;line-height:1.6}</style></head><body><h1>Hello from Canvas</h1><p>Edit this HTML or ask AI to build something here.</p><script>
+ if(!editor.value)editor.value=localStorage.getItem(STORAGE.CANVAS)||'<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,sans-serif;padding:24px;line-height:1.6}</style></head><body><h1>Hello from Canvas</h1><p>Edit this HTML or ask AI to build something here.</p></body></html>';
+ if(!editor.dataset.bound){
+   editor.addEventListener('input',()=>{
+     localStorage.setItem(STORAGE.CANVAS,editor.value);
+     const auto = document.getElementById('canvasAutoRun');
+     if (auto && auto.checked) runCanvasPreview();
+   });
+   editor.dataset.bound='1';
+ }
+ runCanvasPreview();
+}
   // ── Phase AY: server-side per-user conversations + model preselect.
   // Threads sync to /api/chat/conversations (scoped to the signed-in
   // user) and restore from there, so a user's chats survive a browser
@@ -3054,18 +3064,6 @@ function toggleCanvas(){
       if (document.hidden) pushToServer();
     });
   })();
-</script>
-</body></html>';
- if(!editor.dataset.bound){
-   editor.addEventListener('input',()=>{
-     localStorage.setItem(STORAGE.CANVAS,editor.value);
-     const auto = document.getElementById('canvasAutoRun');
-     if (auto && auto.checked) runCanvasPreview();
-   });
-   editor.dataset.bound='1';
- }
- runCanvasPreview();
-}
 function openCodeInCanvas(code){
  toggleCanvas();
  const editor=document.getElementById('canvasEditor');
