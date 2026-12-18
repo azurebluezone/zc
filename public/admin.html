@@ -1863,18 +1863,135 @@ td { font-size:12.5px; line-height:1.5; }
         // ---------------------------------------------------------------- state ---
         // Everything below is filled from the live admin API. Nothing on this page
         // is a sample: an empty array means the gateway returned nothing.
+        // Admin preferences are stored per user in the gateway database through
+        // /api/chat/state (AdminState). Only the session token stays in
+        // sessionStorage for this tab.
+        const ADMIN_PREF_KEYS = {
+            base: 'zg.base',
+            auth: 'zg.auth',
+            timeout: 'zg.timeout',
+            statsWindow: 'zg.statsWindow',
+            logFile: 'zg.logFile',
+            memoryProject: 'zg.memoryProject'
+        };
         const state = {
-            base: localStorage.getItem('zg.base') || location.origin,
+            base: location.origin,
             token: sessionStorage.getItem('zg.token') || '',
-            authMode: localStorage.getItem('zg.auth') || 'x-api-key',
-            timeout: Number(localStorage.getItem('zg.timeout')) || 15000,
+            authMode: 'x-api-key',
+            timeout: 15000,
             ws: null, wsRetry: 0, pingTimer: null, reconnectTimer: null,
             connected: false, lastUpdate: null, metrics: null, system: null, mcp: null, memory: null,
-            modelStatsWindow: Number(localStorage.getItem('zg.statsWindow')) || 3600000,
-            logTail: null, logName: localStorage.getItem('zg.logFile') || 'access'
+            modelStatsWindow: 3600000,
+            logTail: null, logName: 'access'
         };
         let models = [], providers = [], requests = [], sessions = [], runtime = [], modelStats = [], loaded = new Set();
         let apiRouteDocs = [];
+
+        // Per-user admin preferences live in the gateway DB, scoped by the
+        // signed-in user. This in-memory mirror keeps synchronous call sites
+        // working; writes are coalesced and flushed to /api/chat/state. The state
+        // route accepts a Bearer session token or an x-api-key credential.
+        const AdminState = {
+            data: Object.create(null),
+            pending: Object.create(null),
+            timer: null,
+            detectedAuthMode: '',
+            mode() {
+                const raw = String(state.authMode || '').trim().toLowerCase();
+                if (raw === 'x-admin-token' || raw === 'none' || raw === 'no auth (local dev only)') return 'none';
+                if (raw.includes('bearer') || raw.includes('authorization')) return 'bearer';
+                return 'x-api-key';
+            },
+            candidateModes() {
+                const m = this.mode();
+                if (m === 'none' || !state.token) return [];
+                return m === 'bearer' ? ['bearer', 'x-api-key'] : ['x-api-key', 'bearer'];
+            },
+            headersFor(mode) {
+                if (!state.token) return null;
+                const h = { 'Accept': 'application/json' };
+                if (mode === 'bearer') h['Authorization'] = 'Bearer ' + state.token;
+                else if (mode === 'x-api-key') h['x-api-key'] = state.token;
+                else return null;
+                return h;
+            },
+            url() { return String(state.base || location.origin).replace(/\/$/, '') + '/api/chat/state'; },
+            get(key) { return Object.prototype.hasOwnProperty.call(this.data, key) ? this.data[key] : null; },
+            set(key, value) {
+                const v = String(value);
+                this.data[key] = v;
+                this.queue(key, v);
+            },
+            remove(key) { delete this.data[key]; this.queue(key, null); },
+            queue(key, value) {
+                if (!this.candidateModes().length) return;
+                this.pending[key] = value;
+                if (this.timer) return;
+                const self = this;
+                this.timer = setTimeout(function () { self.timer = null; self.flush(); }, 250);
+            },
+            async flush() {
+                const mode = this.mode();
+                const headers = this.headersFor(mode);
+                if (!headers) return;
+                for (const key of Object.keys(this.pending)) {
+                    if (!Object.prototype.hasOwnProperty.call(this.pending, key)) continue;
+                    const value = this.pending[key];
+                    delete this.pending[key];
+                    try {
+                        const body = JSON.stringify({ key: key, value: value });
+                        const opts = { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: body };
+                        if (body.length < 60000) opts.keepalive = true;
+                        await fetch(this.url(), opts);
+                    } catch (_) { }
+                }
+            },
+            resetMemory() {
+                this.data = Object.create(null);
+                this.pending = Object.create(null);
+                if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+            },
+            async load() {
+                for (const mode of this.candidateModes()) {
+                    const headers = this.headersFor(mode);
+                    if (!headers) continue;
+                    try {
+                        const res = await fetch(this.url(), { headers: headers });
+                        if (!res.ok) continue;
+                        const body = await res.json().catch(function () { return {}; });
+                        const serverState = (body && body.state) || {};
+                        for (const key of Object.keys(serverState)) this.data[key] = String(serverState[key]);
+                        this.detectedAuthMode = mode;
+                        return true;
+                    } catch (_) { }
+                }
+                return false;
+            }
+        };
+
+        function applyStoredAdminPrefs() {
+            const base = AdminState.get(ADMIN_PREF_KEYS.base);
+            if (base && /^https?:\/\//i.test(base)) state.base = base.replace(/\/$/, '');
+            const auth = AdminState.get(ADMIN_PREF_KEYS.auth);
+            if (auth) state.authMode = auth;
+            const timeout = Number(AdminState.get(ADMIN_PREF_KEYS.timeout));
+            if (timeout >= 1000) state.timeout = timeout;
+            const statsWindow = Number(AdminState.get(ADMIN_PREF_KEYS.statsWindow));
+            if (statsWindow > 0) state.modelStatsWindow = statsWindow;
+            const logFile = AdminState.get(ADMIN_PREF_KEYS.logFile);
+            if (logFile) state.logName = logFile;
+            const project = AdminState.get(ADMIN_PREF_KEYS.memoryProject);
+            if (project && $('#memoryProject') && !$('#memoryProject').value) $('#memoryProject').value = project;
+        }
+        function applyAdminSettingsForm() {
+            $('#baseUrl').value = state.base;
+            $('#adminToken').value = state.token;
+            $('#authMode').value = state.authMode === 'x-admin-token' ? 'x-admin-token' : state.authMode === 'none' ? 'No auth (local dev only)' : state.authMode === 'bearer' ? 'Authorization: Bearer' : 'x-api-key';
+            $('#timeout').value = String(state.timeout);
+            $('#chatBase').value = ZCAdmin.chatBaseUrl();
+            if ($('#modelStatsWindow')) $('#modelStatsWindow').value = String(state.modelStatsWindow);
+            if ($('#logFile')) $('#logFile').value = state.logName;
+        }
         function applyAdminClient() { ZCAdmin.configure({ baseUrl: state.base, token: state.token, authMode: state.authMode, timeout: state.timeout }); }
         applyAdminClient();
 
@@ -1944,8 +2061,8 @@ td { font-size:12.5px; line-height:1.5; }
         const MEMORY_PROJECT_KEY = 'zg.memoryProject';
         function memoryProjectSlug() {
             const el = $('#memoryProject');
-            const saved = String((el && el.value) || '').trim() || localStorage.getItem(MEMORY_PROJECT_KEY) || '';
-            if (saved) localStorage.setItem(MEMORY_PROJECT_KEY, saved);
+            const saved = String((el && el.value) || '').trim() || AdminState.get(MEMORY_PROJECT_KEY) || '';
+            if (saved) AdminState.set(MEMORY_PROJECT_KEY, saved);
             return saved;
         }
         async function loadMemory() {
@@ -2461,24 +2578,22 @@ td { font-size:12.5px; line-height:1.5; }
         $('#runtimeRefresh').onclick = () => loadRuntime().then(() => toast('Runtime refreshed')).catch(e => toast('Refresh failed: ' + e.message));
         $('#metricsRefresh').onclick = () => loadMetrics().then(() => toast('Metrics refreshed')).catch(e => toast('Refresh failed: ' + e.message));
         $('#logsRefresh').onclick = () => Promise.allSettled([loadRequests(), loadLogFile()]).then(() => toast('Request log and file tail refreshed'));
-        $('#logFile').onchange = () => loadLogFile().catch(e => toast('Tail failed: ' + e.message));
+        $('#logFile').onchange = () => {
+            state.logName = $('#logFile').value || 'access';
+            AdminState.set(ADMIN_PREF_KEYS.logFile, state.logName);
+            loadLogFile().catch(e => toast('Tail failed: ' + e.message));
+        };
         $('#logFileRefresh').onclick = () => loadLogFile().then(() => toast('Tail refreshed')).catch(e => toast('Tail failed: ' + e.message));
         $('#modelStatsWindow').onchange = () => {
             state.modelStatsWindow = Number($('#modelStatsWindow').value) || 3600000;
-            localStorage.setItem('zg.statsWindow', String(state.modelStatsWindow));
+            AdminState.set(ADMIN_PREF_KEYS.statsWindow, String(state.modelStatsWindow));
             loadModelStats().then(() => toast('Model stats window updated')).catch(e => toast('Stats failed: ' + e.message));
         };
         $('#sessionsRefresh').onclick = () => loadSessions().then(() => toast('Sessions refreshed')).catch(e => toast('Refresh failed: ' + e.message));
         $('#activityRefresh').onclick = () => loadRequests().then(() => toast('Activity refreshed')).catch(e => toast('Refresh failed: ' + e.message));
 
         // --------------------------------------------------------- settings ---
-        $('#baseUrl').value = state.base;
-        $('#adminToken').value = state.token;
-        $('#authMode').value = state.authMode === 'x-admin-token' ? 'x-admin-token' : state.authMode === 'none' ? 'No auth (local dev only)' : state.authMode === 'bearer' ? 'Authorization: Bearer' : 'x-api-key';
-        $('#timeout').value = String(state.timeout);
-        $('#chatBase').value = ZCAdmin.chatBaseUrl();
-        if ($('#modelStatsWindow')) $('#modelStatsWindow').value = String(state.modelStatsWindow);
-        if ($('#logFile')) $('#logFile').value = state.logName;
+        applyAdminSettingsForm();
 
         function readAuthMode() {
             const value = $('#authMode').value;
@@ -2495,14 +2610,15 @@ td { font-size:12.5px; line-height:1.5; }
             state.token = $('#adminToken').value.trim();
             state.authMode = readAuthMode();
             state.timeout = Math.max(1000, Number($('#timeout').value) || 15000);
-            localStorage.setItem('zg.base', state.base);
-            localStorage.setItem('zg.auth', state.authMode);
-            localStorage.setItem('zg.timeout', String(state.timeout));
+            AdminState.set(ADMIN_PREF_KEYS.base, state.base);
+            AdminState.set(ADMIN_PREF_KEYS.auth, state.authMode);
+            AdminState.set(ADMIN_PREF_KEYS.timeout, String(state.timeout));
             sessionStorage.setItem('zg.token', state.token);
             applyAdminClient();
             $('#chatBase').value = ZCAdmin.chatBaseUrl();
             renderTransportExample();
             if (state.ws) { try { state.ws.close() } catch { } state.ws = null }
+            AdminState.flush();
             toast('Connection settings saved');
             refreshAll();
             connectWs();
@@ -2580,7 +2696,19 @@ td { font-size:12.5px; line-height:1.5; }
         $('#apiClear').onclick = () => { $('#apiBody').value = ''; $('#apiMeta').innerHTML = ''; $('#apiOutput').textContent = 'No request executed.' };
 
         // ------------------------------------------------------------- boot ---
-        function boot() {
+        async function boot() {
+            if (!state.token) {
+                const adopted = sessionStorage.getItem('zc_session_token');
+                if (adopted) { state.token = adopted; state.authMode = 'bearer'; }
+            }
+            applyAdminClient();
+            const loaded = await AdminState.load();
+            if (loaded && AdminState.detectedAuthMode && !AdminState.get(ADMIN_PREF_KEYS.auth)) {
+                state.authMode = AdminState.detectedAuthMode;
+            }
+            applyStoredAdminPrefs();
+            applyAdminClient();
+            applyAdminSettingsForm();
             renderModels(); renderProviders(); renderRuntime(); renderModelStats(); renderFileLog(); renderLogs(); renderSessions(); renderActivity(); renderMetrics(); populateChatModels();
             loadApiRoutes().catch(e => { $('#apiRouteHelp').textContent = 'Could not load routes: ' + e.message });
             renderTransportExample();
@@ -2590,23 +2718,12 @@ td { font-size:12.5px; line-height:1.5; }
             // that do not stream. They never open a socket, so no session churn.
             setInterval(() => { if (!document.hidden) refreshAll(true) }, 15000);
         }
-        boot();
+        boot().catch(e => toast('Boot failed: ' + e.message));
 </script>
 <script>
         // ── Phase AY: service mapping, agents, connectors, conversations,
         // email/password users, model test + playground, default-password
         // warning. Thin shell: every feature is an admin API call.
-        (function ayAdoptSession() {
-            try {
-                var t = sessionStorage.getItem('zc_session_token');
-                if (t && !state.token) {
-                    state.token = t;
-                    state.authMode = 'Authorization: Bearer';
-                    if (typeof applyAdminClient === 'function') applyAdminClient();
-                    if (typeof refreshAll === 'function') refreshAll(true);
-                }
-            } catch (_) { }
-        })();
 
         async function ayCheckDefaultPassword() {
             try {

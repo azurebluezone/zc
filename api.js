@@ -119,6 +119,10 @@ const { createAuth, createLoginLimiter } = require("./modules/auth/auth");
 // #14, #15, #21, #77, #78, #127).
 const { createProviderHealth, resolveAllProviders } = require("./provider/provider-health/provider-health");
 const { initNoteStore } = require("./lib/note-store");
+const {
+  collectBootSnapshot,
+  saveBootSnapshotOnce,
+} = require("./lib/boot-snapshot");
 // Phase P: streaming SSE + POST routes. The modules already exist; these
 // requires only wire them into the thin entry.
 const { antiDoteMonitor } = require("./modules/anti-dote");
@@ -5752,6 +5756,15 @@ async function main() {
   bootStep("notes", () => {
     initNoteStore();
     return "note-store ready";
+  });
+
+  bootStep("runtime-snapshot", () => {
+    // Phase BA: the runtime boot config snapshot lives in the gateway
+    // database, insert-only. An existing row is kept by later boots.
+    const saved = saveBootSnapshotOnce(state.db, collectBootSnapshot(process.env));
+    return saved.inserted
+      ? "stored " + saved.key + " (insert-only)"
+      : "existing " + saved.key + " kept (never overwritten)";
   });
 
   bootStep("auth", () => {

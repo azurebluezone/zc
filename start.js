@@ -25,7 +25,6 @@ const {
 } = require("./lib/env");
 const { classifyDbError, isBusyError } = require("./lib/db-guard");
 const edgeProxy = require("./modules/edge-proxy");
-const { scrubRemoteUrl } = require("./lib/url-guard");
 
 const VERSION = "3.2.1"; // keep in sync with api.js /health version
 
@@ -617,110 +616,6 @@ function ensureDatabase() {
   }
 }
 
-// Phase AP (audit D-27): real model names never reach
-// data/startup-config.json — the file is plaintext on disk. The alias
-// map comes from the persona JSONs (modelReal -> modelId); a model
-// with no alias is dropped, never written raw. A missing or unreadable
-// personas dir yields an empty map, so every model is dropped.
-function loadModelAliases() {
-  const map = new Map();
-  try {
-    const dir = path.join(__dirname, "lib", "foundation", "personas");
-    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json"))) {
-      const meta = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
-      if (meta.modelReal && meta.modelId) map.set(meta.modelReal, meta.modelId);
-    }
-  } catch (_) {
-    // No aliases available: callers drop unmapped models.
-  }
-  return map;
-}
-
-function aliasModels(names, aliases) {
-  return (Array.isArray(names) ? names : [])
-    .map((n) => aliases.get(String(n).trim()))
-    .filter(Boolean);
-}
-
-function storeRuntimeConfig(envInfo) {
-  try {
-    const dataDir = projectDataDir();
-    fs.mkdirSync(dataDir, { recursive: true });
-    
-    // Capture all relevant env vars for debugging/inspection
-    const runtimeConfig = {
-      savedAt: new Date().toISOString(),
-      environment: envInfo,
-      envVars: {},
-      providers: {},
-      edge: {
-        provider: process.env.EDGE_PROVIDER || "auto",
-        mainHost: process.env.MAIN_HOST || "",
-        httpPort: process.env.CADDY_HTTP_PORT || "80",
-        httpsPort: process.env.CADDY_HTTPS_PORT || "443",
-        tlsMode: process.env.TLS_MODE || "internal",
-        adminPaths: ["/admin", "/api/admin"],
-        apply: process.env.EDGE_APPLY === "1",
-      },
-    };
-    
-    // Filter and store relevant env vars (exclude secrets). A *_MODELS
-    // value is a list of real model names: it is written aliased, and
-    // an unmapped model is dropped, never written raw (Phase AP, D-27).
-    const relevantKeys = [
-      "PORT", "SERVER_PORT", "UDS", "UDS_PORT", "APP_URL", "DOMAIN",
-      "NOTE_ENCRYPTION_KEY", "NOTE_TTL", "MAX_NOTE_SIZE",
-      "OPENCODE_MODELS", "GROQ_MODELS", "GEMINI_MODELS",
-      "ADMIN_USER", "ADMIN_API_KEY",
-      "PUSHER_APP_ID", "PUSHER_KEY", "PUSHER_SECRET", "PUSHER_CLUSTER",
-      "MAIN_HOST", "CADDY_HTTP_PORT", "CADDY_HTTPS_PORT", "TLS_MODE",
-      "EDGE_PROVIDER", "EDGE_APPLY",
-    ];
-    const aliases = loadModelAliases();
-    for (const key of relevantKeys) {
-      if (!process.env[key]) continue;
-      if (key.includes("KEY") || key.includes("SECRET")) {
-        runtimeConfig.envVars[key] = "***REDACTED***";
-      } else if (key.endsWith("_MODELS")) {
-        const aliased = aliasModels(String(process.env[key]).split(","), aliases);
-        if (aliased.length) runtimeConfig.envVars[key] = aliased.join(",");
-      } else {
-        runtimeConfig.envVars[key] = process.env[key];
-      }
-    }
-
-    // Capture custom providers
-    for (const k of Object.keys(process.env)) {
-      const m = k.match(/^CUSTOM_PROVIDER_(\d+)_NAME$/);
-      if (m) {
-        const n = m[1];
-        const name = process.env[k];
-        runtimeConfig.providers[name] = {
-          name,
-          url: scrubRemoteUrl(process.env[`CUSTOM_PROVIDER_${n}_URL`] || ""),
-          type: process.env[`CUSTOM_PROVIDER_${n}_TYPE`] || "openai",
-          priority: process.env[`CUSTOM_PROVIDER_${n}_PRIORITY`] || "",
-          models: aliasModels(
-            String(process.env[`CUSTOM_PROVIDER_${n}_MODELS`] || "").split(","),
-            aliases,
-          ),
-        };
-      }
-    }
-    
-    const outPath = path.join(dataDir, "startup-config.json");
-    fs.writeFileSync(outPath, JSON.stringify(runtimeConfig, null, 2), "utf8");
-    console.log("[STORE] Runtime config saved ->", outPath);
-    console.log(`[STORE] Providers captured: ${Object.keys(runtimeConfig.providers).length}`);
-    console.log(`[STORE] Env vars captured: ${Object.keys(runtimeConfig.envVars).length}`);
-    
-    return outPath;
-  } catch (err) {
-    console.warn("[STORE] Warning — could not save runtime config:", err.message);
-    return null;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // HTTP Test Client (no external deps)
 // ---------------------------------------------------------------------------
@@ -1244,7 +1139,7 @@ async function startAll() {
   }
   
   // 2. Detect environment
-  const envInfo = detectEnvironment();
+  detectEnvironment();
 
   // 2b. Host details are printed once, before any child starts. The API
   // exposes the same facts at /api/system for clients that cannot read stdout.
@@ -1267,8 +1162,7 @@ async function startAll() {
   const dbStatus = ensureDatabase();
   reportDatabaseState("before boot");
   
-  // 4. Store runtime config from env vars
-  storeRuntimeConfig(envInfo);
+  // 4. Runtime boot snapshot is stored in the gateway database by api.js.
   
   // ── Final required conditions (user-specified) ──
   // PORT defaults from lib/env.js and APP_URL must point at the public app
