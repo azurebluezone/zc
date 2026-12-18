@@ -2750,6 +2750,67 @@ function cleanChatMessages(messages) {
   return out;
 }
 
+// ── Phase AZ: per-user chat client state (DB-backed, no localStorage) ──
+// chat_user_state (db-schema.sql) stores each key the chat page used to
+// keep in localStorage. Every read/write is scoped to the authenticated
+// user; a missing row is never seeded and an existing row is only
+// replaced by that key's own write (never by boot or another user).
+const CHAT_STATE_KEY_RE = /^[A-Za-z0-9_.:-]{1,120}$/;
+const CHAT_STATE_VALUE_MAX = 8000000;
+
+function ensureChatUserStateTable() {
+  try {
+    state.db.exec(
+      "CREATE TABLE IF NOT EXISTS chat_user_state (" +
+      "user_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL DEFAULT '', " +
+      "updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, key))",
+    );
+  } catch (_) {}
+}
+
+function listChatState(userId) {
+  ensureChatUserStateTable();
+  const out = {};
+  try {
+    for (const row of state.db.prepare(
+      "SELECT key, value FROM chat_user_state WHERE user_id = ? ORDER BY key ASC",
+    ).all(String(userId))) {
+      out[row.key] = row.value;
+    }
+  } catch (_) {}
+  return out;
+}
+
+function saveChatState(userId, key, value) {
+  ensureChatUserStateTable();
+  const k = typeof key === "string" ? key.trim() : "";
+  if (!CHAT_STATE_KEY_RE.test(k)) return { ok: false, error: "invalid-state-key" };
+  try {
+    if (value === null || value === undefined) {
+      state.db.prepare(
+        "DELETE FROM chat_user_state WHERE user_id = ? AND key = ?",
+      ).run(String(userId), k);
+      return { ok: true, deleted: true };
+    }
+    const v = String(value);
+    if (v.length > CHAT_STATE_VALUE_MAX) return { ok: false, error: "state-value-too-large" };
+    state.db.prepare(
+      "INSERT INTO chat_user_state (user_id, key, value, updated_at) VALUES (?, ?, ?, ?) " +
+      "ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+    ).run(String(userId), k, v, Date.now());
+    return { ok: true };
+  } catch (_) {
+    return { ok: false, error: "state-write-failed" };
+  }
+}
+
+function clearChatStateRows(userId) {
+  ensureChatUserStateTable();
+  try {
+    state.db.prepare("DELETE FROM chat_user_state WHERE user_id = ?").run(String(userId));
+  } catch (_) {}
+}
+
 function saveConversation(userId, id, title, model, messages) {
   const nowMs = Date.now();
   const existing = ownConversation(userId, id);
@@ -3137,6 +3198,36 @@ function createHttpHandler() {
         return;
       }
 
+      // ── Phase AZ: per-user chat client state (DB-backed) ──────
+      // The chat page keeps no localStorage: its state rows live in
+      // chat_user_state, scoped by the authenticated user. GET returns
+      // only the caller's rows; PUT upserts the one key sent (null
+      // deletes it); DELETE clears the caller's rows (cache wipe).
+      if (url.pathname === "/api/chat/state" && (req.method === "GET" || req.method === "PUT" || req.method === "DELETE")) {
+        if (req.method === "GET") {
+          sendJson(res, 200, { ok: true, state: listChatState(user.id) });
+          return;
+        }
+        if (req.method === "DELETE") {
+          clearChatStateRows(user.id);
+          sendJson(res, 200, { ok: true });
+          return;
+        }
+        const body = await bodyOr400();
+        if (body === null) return;
+        if (!body || typeof body.key !== "string" || !body.key) {
+          sendJson(res, 400, { error: "key-required" });
+          return;
+        }
+        const saved = saveChatState(user.id, body.key, body.value === undefined ? null : body.value);
+        if (!saved.ok) {
+          sendJson(res, 400, { error: saved.error });
+          return;
+        }
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+
       // ── Phase AV: dual-route connectors ──────────────────────
       // Webhook routes (public — Meta-authenticated, see the gate
       // above). GET verifies hub.challenge against the stored
@@ -3280,6 +3371,7 @@ function createHttpHandler() {
             "GET /api/admin/connectors/:name/events (admin only)",
             "POST /api/auth/verify", "POST /api/auth/login", "POST /api/auth/session", "POST /api/auth/logout", "POST /api/auth/change-password",
             "GET /api/chat/conversations", "POST /api/chat/conversations", "GET /api/chat/conversations/:id", "PUT /api/chat/conversations/:id", "DELETE /api/chat/conversations/:id", "POST /api/chat/conversations/:id/messages",
+            "GET /api/chat/state", "PUT /api/chat/state", "DELETE /api/chat/state",
             "GET /api/admin/provider-models (admin only)", "POST /api/admin/models/test (admin only)", "GET /api/admin/connector-usage (admin only)", "GET /api/admin/sessions (admin only)", "GET /api/admin/conversations (admin only)", "GET /api/admin/conversations/:id (admin only)", "DELETE /api/admin/conversations/:id (admin only)",
             "POST /api/auth/register", "GET /api/admin/registrations (admin only)", "POST /api/admin/registrations/:id/approve (admin only)", "POST /api/admin/registrations/:id/reject (admin only)",
             "GET /api/admin/users", "POST /api/admin/users", "PUT /api/admin/users/:id (admin only)", "DELETE /api/admin/users/:id (admin only)",

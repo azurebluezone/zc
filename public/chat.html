@@ -458,7 +458,6 @@ html, body {
   <div class="flex items-center justify-between gap-2">
     <div>
       <h2 class="text-base font-semibold">Sessions</h2>
-      <p class="text-[12px] text-gray-500 dark:text-zinc-400">Browser session & conversation history.</p>
     </div>
     <div class="flex items-center gap-2">
       <button type="button" onclick="exportMyData()" class="px-3 py-1.5 text-[12px] font-medium border border-[#e5e5e7] dark:border-[#3f3f46] text-gray-800 dark:text-zinc-200 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800">Export my data</button>
@@ -573,9 +572,9 @@ const STORAGE = {
   SESSIONS: 'zc_browser_sessions',
   CANVAS: 'zc_canvas_draft'
 };
-// Gateway session token (24h). sessionStorage only — never localStorage
-// and never the API key: the key is exchanged once at login for a session
-// token (POST /api/auth/verify) and then discarded.
+// Gateway session token (24h). Kept in sessionStorage for this tab and
+// never persisted anywhere else: the key is exchanged once at login for
+// a session token (POST /api/auth/verify) and then discarded.
 const ZC_SESSION_KEY = 'zc_session_token';
 
 function getSessionToken() {
@@ -593,7 +592,114 @@ function authHeaders() {
   return t ? { 'Authorization': 'Bearer ' + t } : {};
 }
 
-// Attachment limits (browser memory / localStorage safety).
+// Per-user chat state storage. Browser storage is not used: every
+// state row lives in the gateway database (chat_user_state through
+// GET/PUT/DELETE /api/chat/state) scoped to the signed-in user. This
+// in-memory mirror keeps synchronous call sites working; writes are
+// coalesced and flushed to the server, and nothing is written without a
+// verified session token.
+const ZCState = {
+  data: Object.create(null),
+  pending: Object.create(null),
+  timer: null,
+  loadedFor: '',
+  get(key) {
+    return Object.prototype.hasOwnProperty.call(this.data, key) ? this.data[key] : null;
+  },
+  set(key, value) {
+    const v = String(value);
+    this.data[key] = v;
+    this.queue(key, v);
+  },
+  remove(key) {
+    delete this.data[key];
+    this.queue(key, null);
+  },
+  queue(key, value) {
+    if (!getSessionToken()) return;
+    this.pending[key] = value;
+    const self = this;
+    if (this.timer) return;
+    this.timer = setTimeout(function () { self.timer = null; self.flush(); }, 250);
+  },
+  async flush() {
+    if (!getSessionToken()) return;
+    const keys = Object.keys(this.pending);
+    for (const key of keys) {
+      if (!Object.prototype.hasOwnProperty.call(this.pending, key)) continue;
+      const value = this.pending[key];
+      delete this.pending[key];
+      try {
+        const body = JSON.stringify({ key: key, value: value });
+        const opts = {
+          method: 'PUT',
+          headers: Object.assign({ 'Content-Type': 'application/json', 'Accept': 'application/json' }, authHeaders()),
+          body: body
+        };
+        if (body.length < 60000) opts.keepalive = true;
+        await fetch('/api/chat/state', opts);
+      } catch (_) {}
+    }
+  },
+  resetMemory() {
+    this.data = Object.create(null);
+    this.pending = Object.create(null);
+    this.loadedFor = '';
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+  },
+  async load(reset) {
+    const token = getSessionToken();
+    const owner = (state.authUser && state.authUser.id) || '';
+    if (!token) return false;
+    if (reset) {
+      this.data = Object.create(null);
+      this.pending = Object.create(null);
+    }
+    try {
+      const res = await fetch('/api/chat/state', {
+        headers: Object.assign({ 'Accept': 'application/json' }, authHeaders())
+      });
+      if (!res.ok) return false;
+      const body = await res.json().catch(function () { return {}; });
+      const serverState = (body && body.state) || {};
+      if (reset) this.data = Object.create(null);
+      for (const key of Object.keys(serverState)) this.data[key] = String(serverState[key]);
+      this.loadedFor = owner;
+      return true;
+    } catch (_) { return false; }
+  },
+  async clearServer() {
+    const token = getSessionToken();
+    this.resetMemory();
+    if (!token) return false;
+    try {
+      const res = await fetch('/api/chat/state', {
+        method: 'DELETE',
+        headers: Object.assign({ 'Accept': 'application/json' }, authHeaders())
+      });
+      return res.ok;
+    } catch (_) { return false; }
+  }
+};
+
+// Re-hydrate the signed-in user's DB state, then rebuild the UI from it.
+async function reloadUserScopedState() {
+  await ZCState.load(true);
+  if (typeof initTheme === 'function') initTheme();
+  if (typeof initIdentityAndProfile === 'function') initIdentityAndProfile();
+  if (typeof initBrowserSession === 'function') initBrowserSession();
+  if (typeof loadConfig === 'function') loadConfig();
+  if (typeof loadThreads === 'function') loadThreads();
+  if (typeof renderThreads === 'function') renderThreads();
+  if (typeof renderActiveThread === 'function') renderActiveThread();
+  if (typeof renderModelDropdown === 'function') renderModelDropdown();
+  if (typeof renderSessionsTable === 'function') renderSessionsTable();
+  if (typeof loadChatBootstrap === 'function') loadChatBootstrap();
+  if (typeof renderProjectScope === 'function') renderProjectScope();
+  if (typeof loadServerModels === 'function') loadServerModels();
+}
+
+// Attachment limits (browser memory / DB state safety).
 const LIMIT_FILE_BYTES = 10 * 1024 * 1024;
 const LIMIT_PHOTO_BYTES = 10 * 1024 * 1024;
 const LIMIT_VIDEO_BYTES = 15 * 1024 * 1024;
@@ -654,8 +760,8 @@ function zcScopedKey(key) {
 // The chat page is user scoped: /chat/project/:id binds a project row owned by
 // the signed-in user, and the gateway receives x-session-id / x-conversation-id
 // / x-project-id so the ledger can attribute every turn to that user and
-// project. Conversation history is restored from the gateway, not only from
-// localStorage.
+// project. Conversation history is restored from the gateway database,
+// not from browser storage.
 function chatProjectRouteId() {
   const match = String(location.pathname || '').match(/^\/chat\/project\/([^/]+)\/?$/);
   if (!match) return '';
@@ -697,14 +803,15 @@ function saveThreadsQuietly() {
 async function restoreServerThreads() {
   // Phase AY: server-side conversations restore/sync runs in the
   // ayChatSync script at the end of this page (/api/chat/conversations,
-  // scoped to the signed-in user). localStorage is the offline cache.
+  // scoped to the signed-in user). Per-user state rows come from the
+  // gateway database (ZCState / /api/chat/state).
   return;
 }
 async function loadChatBootstrap() {
-  // Threads/projects bootstrap from localStorage; Phase AY then
+  // Projects bootstrap from the user's DB state; Phase AY then
   // restores server-side conversations over them (ayChatSync).
   let raw = null;
-  try { raw = localStorage.getItem(zcScopedKey('zc_projects')); } catch (_) {}
+  try { raw = ZCState.get(zcScopedKey('zc_projects')); } catch (_) {}
   try { state.projects = raw ? JSON.parse(raw) : []; } catch (_) { state.projects = []; }
   if (!Array.isArray(state.projects)) state.projects = [];
   const routeProject = chatProjectRouteId();
@@ -729,7 +836,7 @@ async function createProjectFromChat() {
   };
   state.projects = Array.isArray(state.projects) ? state.projects : [];
   state.projects.unshift(project);
-  try { localStorage.setItem(zcScopedKey('zc_projects'), JSON.stringify(state.projects)); } catch (_) {}
+  try { ZCState.set(zcScopedKey('zc_projects'), JSON.stringify(state.projects)); } catch (_) {}
   window.location.href = '/chat/project/' + encodeURIComponent(project.id);
 }
 async function loadServerThreadMessages(thread) {
@@ -738,7 +845,8 @@ async function loadServerThreadMessages(thread) {
   return false;
 }
 // INITIALIZATION
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  if (getSessionToken()) { try { await ZCState.load(false); } catch (_) {} }
   initTheme();
   initIdentityAndProfile();
   initBrowserSession();
@@ -759,7 +867,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // THEME SYSTEM
 function initTheme() {
-  const savedTheme = localStorage.getItem(STORAGE.THEME);
+  const savedTheme = ZCState.get(STORAGE.THEME);
   if (savedTheme) {
     state.theme = savedTheme;
   } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -783,17 +891,17 @@ function applyTheme(theme) {
   } else {
     html.classList.remove('dark');
   }
-  localStorage.setItem(STORAGE.THEME, theme);
+  ZCState.set(STORAGE.THEME, theme);
 }
 
 // IDENTITY & USER PROFILE (No Hardcoded 'Rup Shaj')
 function initIdentityAndProfile() {
-  let existingUuid = localStorage.getItem(STORAGE.UUID);
+  let existingUuid = ZCState.get(STORAGE.UUID);
   if (!existingUuid) {
     existingUuid = (typeof crypto !== 'undefined' && crypto.randomUUID) 
       ? crypto.randomUUID() 
       : 'zc_' + Math.random().toString(36).substring(2, 12);
-    localStorage.setItem(STORAGE.UUID, existingUuid);
+    ZCState.set(STORAGE.UUID, existingUuid);
   }
   state.uuid = existingUuid;
 
@@ -801,7 +909,7 @@ function initIdentityAndProfile() {
   // No local profile is ever invented: the name/id/role arrive with the
   // logged-in user (applyUser) and are shown from state.authUser. A stale
   // stored profile from an older build is discarded, not trusted.
-  try { localStorage.removeItem(STORAGE.PROFILE); } catch (_) {}
+  try { ZCState.remove(STORAGE.PROFILE); } catch (_) {}
   state.profile = { name: '', email: '', avatar: '', memberSince: '' };
   updateProfileUI();
 }
@@ -834,7 +942,7 @@ function collectDeviceInfo() {
 }
 
 // Show the authenticated user in the sidebar account row. The id comes from
-// POST /api/auth/session (session token), never from localStorage. The row opens a
+// POST /api/auth/session (session token), never from browser storage. The row opens a
 // small ChatGPT-style menu with Settings and Log out.
 function renderAuthUser(user) {
   const chip = document.getElementById('authUserChip');
@@ -916,20 +1024,20 @@ function saveProfileToStorage() {
 function persistConfigSafely() {
   const safeCopy = { ...state.config };
   delete safeCopy.apiKey;
-  localStorage.setItem(STORAGE.CONFIG, JSON.stringify(safeCopy));
+  ZCState.set(STORAGE.CONFIG, JSON.stringify(safeCopy));
 }
 // CONFIG & SETTINGS
 function loadConfig() {
   try {
-    const raw = localStorage.getItem(STORAGE.CONFIG);
+    const raw = ZCState.get(STORAGE.CONFIG);
     if (raw) state.config = { ...state.config, ...JSON.parse(raw) };
-    // Never restore an API key: older builds stored one in localStorage.
+    // Never restore an API key: older builds stored one in browser storage.
     // A leftover vault from an older build is inert (never read) and is
     // left alone; the key itself is never used again. Bracket access so
     // a later sweep for stale config.apiKey reads never matches this
     // deliberate one-time cleanup.
     if (state.config['apiKey']) delete state.config['apiKey'];
-    const rawModels = localStorage.getItem(STORAGE.MODELS);
+    const rawModels = ZCState.get(STORAGE.MODELS);
     if (rawModels) state.models = JSON.parse(rawModels);
     if (!Array.isArray(state.models)) state.models = [];
   } catch (e) {}
@@ -975,7 +1083,7 @@ function resetDefaultSettings() {
   state.models = [];
 
   persistConfigSafely();
-  localStorage.setItem(STORAGE.MODELS, JSON.stringify(state.models));
+  ZCState.set(STORAGE.MODELS, JSON.stringify(state.models));
 
   loadConfig();
   renderModelDropdown();
@@ -1005,7 +1113,7 @@ async function loadServerModels() {
   }
   if (!ids.length) return [];
   state.models = ids;
-  try { localStorage.setItem(STORAGE.MODELS, JSON.stringify(ids)); } catch (_) {}
+  try { ZCState.set(STORAGE.MODELS, JSON.stringify(ids)); } catch (_) {}
   const keep = state.config.activeModel;
   if (!keep || ids.indexOf(keep) === -1) {
     state.config.activeModel = ids.indexOf('auto') !== -1 ? 'auto' : ids[0];
@@ -1169,7 +1277,7 @@ async function verifyServerConnection() {
     }
     if (ids.length) {
       state.models = ids;
-      try { localStorage.setItem(STORAGE.MODELS, JSON.stringify(ids)); } catch (_) {}
+      try { ZCState.set(STORAGE.MODELS, JSON.stringify(ids)); } catch (_) {}
       renderModelDropdown();
     }
   } catch (e) {
@@ -1223,7 +1331,7 @@ function closeModelMenu() {
 function loadThreads() {
   state.threads = [];
   try {
-    const raw = localStorage.getItem(zcScopedKey(STORAGE.THREADS));
+    const raw = ZCState.get(zcScopedKey(STORAGE.THREADS));
     if (raw) {
       state.threads = JSON.parse(raw);
     }
@@ -1237,19 +1345,19 @@ function loadThreads() {
     saveThreadsToStorage();
   }
 
-  const savedActive = localStorage.getItem(zcScopedKey(STORAGE.ACTIVE_THREAD));
+  const savedActive = ZCState.get(zcScopedKey(STORAGE.ACTIVE_THREAD));
   state.activeThreadId = savedActive && state.threads.some(t => t.id === savedActive)
     ? savedActive : state.threads[0].id;
-  localStorage.setItem(zcScopedKey(STORAGE.ACTIVE_THREAD), state.activeThreadId);
+  ZCState.set(zcScopedKey(STORAGE.ACTIVE_THREAD), state.activeThreadId);
 }
 
 function saveThreadsToStorage() {
   try {
-    localStorage.setItem(zcScopedKey(STORAGE.THREADS), JSON.stringify(state.threads, threadStorageReplacer));
+    ZCState.set(zcScopedKey(STORAGE.THREADS), JSON.stringify(state.threads, threadStorageReplacer));
   } catch (err) {
     // Quota exceeded: keep text, drop heavy binaries from the stored copy.
     try {
-      localStorage.setItem(zcScopedKey(STORAGE.THREADS), JSON.stringify(state.threads, (k, v) => {
+      ZCState.set(zcScopedKey(STORAGE.THREADS), JSON.stringify(state.threads, (k, v) => {
         if (k === 'base64' || k === 'dataUrl') return '';
         if (k === 'text' && typeof v === 'string') return v.slice(0, ATTACHMENT_TEXT_LIMIT);
         return v;
@@ -1278,7 +1386,7 @@ function handleNewThread() {
   };
   state.threads.unshift(newT);
   state.activeThreadId = newT.id;
-  localStorage.setItem(zcScopedKey(STORAGE.ACTIVE_THREAD), newT.id);
+  ZCState.set(zcScopedKey(STORAGE.ACTIVE_THREAD), newT.id);
   saveThreadsToStorage();
   renderThreads();
   renderActiveThread();
@@ -1291,7 +1399,7 @@ function handleNewThread() {
 
 function selectThread(id) {
   state.activeThreadId = id;
-  localStorage.setItem(zcScopedKey(STORAGE.ACTIVE_THREAD), id);
+  ZCState.set(zcScopedKey(STORAGE.ACTIVE_THREAD), id);
   renderThreads();
   renderActiveThread();
   const picked = state.threads.find(function (t) { return t.id === id; });
@@ -2726,10 +2834,12 @@ function handleSignOut() {
   closeModal();
   showToast('Signed out of ZombieCoder');
 }
-function clearAllClientCache() {
-  clearSessionToken();
+async function clearAllClientCache() {
+  const wipe = ZCState.clearServer();
   if (typeof window.zcSignOut === 'function') window.zcSignOut();
-  Object.values(STORAGE).forEach(key => localStorage.removeItem(key));
+  else clearSessionToken();
+  await wipe;
+  ZCState.resetMemory();
   initIdentityAndProfile();
   initBrowserSession();
   renderSessionsTable();
@@ -2738,7 +2848,7 @@ function clearAllClientCache() {
   loadThreads();
   renderThreads();
   renderActiveThread();
-  showToast('Local cache wiped');
+  showToast('Server chat state cleared');
 }
 
 function showToast(msg) {
@@ -2760,16 +2870,16 @@ function showToast(msg) {
 function initBrowserSession() {
   const stamp = new Date().toISOString();
   let sessions = [];
-  try { sessions = JSON.parse(localStorage.getItem(STORAGE.SESSIONS) || '[]'); } catch (_) {}
+  try { sessions = JSON.parse(ZCState.get(STORAGE.SESSIONS) || '[]'); } catch (_) {}
   if (!Array.isArray(sessions)) sessions = [];
   let session = sessions.find(x => x.id === state.uuid);
   if (!session) { session = {id:state.uuid, startedAt:stamp, lastSeenAt:stamp, lastUrl:location.href}; sessions.unshift(session); }
   else { session.lastSeenAt=stamp; session.lastUrl=location.href; }
-  localStorage.setItem(STORAGE.SESSIONS, JSON.stringify(sessions.slice(0,20)));
-  window.addEventListener('pagehide', () => { session.lastSeenAt=new Date().toISOString(); session.lastUrl=location.href; localStorage.setItem(STORAGE.SESSIONS,JSON.stringify(sessions.slice(0,20))); });
+  ZCState.set(STORAGE.SESSIONS, JSON.stringify(sessions.slice(0,20)));
+  window.addEventListener('pagehide', () => { session.lastSeenAt=new Date().toISOString(); session.lastUrl=location.href; ZCState.set(STORAGE.SESSIONS,JSON.stringify(sessions.slice(0,20))); try { ZCState.flush(); } catch (_) {} });
 }
 
-// Sessions table: one field per column, browser-local records only.
+// Sessions table: one field per column, rows from the user's DB state.
 function formatSessionStamp(iso) {
   if (!iso) return { date: '—', time: '' };
   const d = new Date(iso);
@@ -2806,7 +2916,6 @@ function renderSessionsTable() {
       <tr class="hover:bg-gray-50/60 dark:hover:bg-zinc-800/30">
         <td class="px-3 py-2.5">
           <button type="button" onclick="selectThread('${t.id}');closeModal()" class="text-left font-medium text-gray-900 dark:text-zinc-100 hover:underline truncate max-w-[200px] block">${escapeHtml(t.title || 'New chat')}</button>
-          <div class="text-[10.5px] text-gray-400">${active ? 'Active' : 'Saved'}</div>
         </td>
         <td class="px-3 py-2.5 text-[12px] text-gray-600 dark:text-zinc-400">${count}</td>
         <td class="px-3 py-2.5 text-[12px] text-gray-500 whitespace-nowrap">${escapeHtml(stamp.date)} ${escapeHtml(stamp.time)}</td>
@@ -2850,7 +2959,7 @@ function updateStorageStats() {
   try {
     Object.entries(STORAGE).forEach(([name, k]) => {
       const storageKey = (name === 'THREADS' || name === 'ACTIVE_THREAD') ? zcScopedKey(k) : k;
-      const v = localStorage.getItem(storageKey) || '';
+      const v = ZCState.get(storageKey) || '';
       const b = storageKey.length + v.length;
       totalBytes += b * 2;
       if (name === 'THREADS') threadsBytes = b * 2;
@@ -2889,7 +2998,7 @@ async function fetchLiveWebSearch(query) {
 function openBrowserSearch(){document.getElementById('browserSearchPanel').classList.remove('hidden');renderBrowserSearchHistory();setTimeout(()=>document.getElementById('browserSearchInput').focus(),20);}
 function closeBrowserSearch(){document.getElementById('browserSearchPanel').classList.add('hidden');}
 function renderBrowserSearchHistory(){
- let h=[];try{h=JSON.parse(localStorage.getItem(STORAGE.SEARCH_URLS)||'[]')}catch(_){}
+ let h=[];try{h=JSON.parse(ZCState.get(STORAGE.SEARCH_URLS)||'[]')}catch(_){}
  const box=document.getElementById('browserSearchHistory');if(!box)return;
  box.innerHTML=h.length?h.slice(0,8).map(x=>`<button class="block w-full truncate rounded-lg px-2 py-2 text-left hover:bg-gray-100 dark:hover:bg-zinc-800" data-q="${escapeHtml(x.query)}" data-engine="${escapeHtml(x.engine)}" onclick="repeatBrowserSearch(this.dataset.q,this.dataset.engine)">${escapeHtml(x.query)} <span class="text-[10px] text-gray-400">· ${escapeHtml(x.engine)}</span></button>`).join(''):'<p class="text-xs text-gray-400">No searches yet.</p>';
 }
@@ -2905,9 +3014,9 @@ async function runLiveInModalSearch(query) {
  const box = document.getElementById('browserSearchResults');
  box.classList.remove('hidden');
  box.innerHTML = '<div class="text-xs text-gray-500 py-2">Searching live…</div>';
- let h=[];try{h=JSON.parse(localStorage.getItem(STORAGE.SEARCH_URLS)||'[]')}catch(_){}
+ let h=[];try{h=JSON.parse(ZCState.get(STORAGE.SEARCH_URLS)||'[]')}catch(_){}
  h=[{query,engine:'live',url:'',openedAt:new Date().toISOString()},...h.filter(x=>x.query!==query)].slice(0,30);
- localStorage.setItem(STORAGE.SEARCH_URLS,JSON.stringify(h));
+ ZCState.set(STORAGE.SEARCH_URLS,JSON.stringify(h));
  renderBrowserSearchHistory();
  const results = await fetchLiveWebSearch(query);
  state.lastSearchContext = { query, results };
@@ -2947,10 +3056,10 @@ function repeatBrowserSearch(query, engine) {
 }
 function toggleCanvas(){
  const panel=document.getElementById('canvasPanel'),editor=document.getElementById('canvasEditor');panel.classList.remove('hidden');
- if(!editor.value)editor.value=localStorage.getItem(STORAGE.CANVAS)||'<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,sans-serif;padding:24px;line-height:1.6}</style></head><body><h1>Hello from Canvas</h1><p>Edit this HTML or ask AI to build something here.</p></body></html>';
+ if(!editor.value)editor.value=ZCState.get(STORAGE.CANVAS)||'<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,sans-serif;padding:24px;line-height:1.6}</style></head><body><h1>Hello from Canvas</h1><p>Edit this HTML or ask AI to build something here.</p></body></html>';
  if(!editor.dataset.bound){
    editor.addEventListener('input',()=>{
-     localStorage.setItem(STORAGE.CANVAS,editor.value);
+     ZCState.set(STORAGE.CANVAS,editor.value);
      const auto = document.getElementById('canvasAutoRun');
      if (auto && auto.checked) runCanvasPreview();
    });
@@ -2961,7 +3070,8 @@ function toggleCanvas(){
   // ── Phase AY: server-side per-user conversations + model preselect.
   // Threads sync to /api/chat/conversations (scoped to the signed-in
   // user) and restore from there, so a user's chats survive a browser
-  // change. localStorage stays as the offline cache. Web search
+  // change. State and conversations live in the gateway database (DB
+  // rows via ZCState / api/chat/state), not in browser storage. Web search
   // already runs through the gateway (POST /api/input, Phase AX).
   (function ayChatSync() {
     var syncedHash = {};
@@ -3124,7 +3234,7 @@ async function askAiToEditCanvas(ev){
  handleInputAutoGrow(chatInput);
  await handleSendMessage();
 }
-function runCanvasPreview(){const e=document.getElementById('canvasEditor'),f=document.getElementById('canvasPreview');if(e&&f){localStorage.setItem(STORAGE.CANVAS,e.value);f.srcdoc=e.value;}}
+function runCanvasPreview(){const e=document.getElementById('canvasEditor'),f=document.getElementById('canvasPreview');if(e&&f){ZCState.set(STORAGE.CANVAS,e.value);f.srcdoc=e.value;}}
 function closeCanvas(){document.getElementById('canvasPanel').classList.add('hidden');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeBrowserSearch();closeCanvas();}});
 
@@ -3214,12 +3324,13 @@ document.addEventListener('click', (e) => {
   window.zcSignOut = function () {
     var t = getSessionToken();
     clearSessionToken();
-    try { localStorage.removeItem(STORAGE.PROFILE); } catch (_) {}
+    ZCState.resetMemory();
+    try { if (typeof initIdentityAndProfile === 'function') initIdentityAndProfile(); } catch (_) {}
     applyUser(null);
     showGate();
     setMsg('Logged out.', 'ok');
     if (t) {
-      fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() }).catch(function () {});
+      fetch('/api/auth/logout', { method: 'POST', headers: t ? { 'Authorization': 'Bearer ' + t } : {} }).catch(function () {});
     }
   };
 
@@ -3236,7 +3347,6 @@ document.addEventListener('click', (e) => {
   function applyUser(user) {
     state.authUser = user || null;
     if (typeof renderAuthUser === 'function') renderAuthUser(state.authUser);
-    if (user && typeof loadServerModels === 'function') loadServerModels();
     if (typeof updateSessionInfo === 'function') updateSessionInfo();
     if (user && typeof loadConnectorStatuses === 'function') loadConnectorStatuses();
     if (user && state.profile) {
@@ -3245,16 +3355,19 @@ document.addEventListener('click', (e) => {
       if (typeof saveProfileToStorage === 'function') saveProfileToStorage();
     }
     setLocked(!user);
-    if (typeof loadThreads === 'function') {
-      loadThreads();
-      renderThreads();
-      renderActiveThread();
-    }
-    if (user && typeof loadChatBootstrap === 'function') loadChatBootstrap();
-    if (!user && typeof renderProjectScope === 'function') {
-      state.projectId = '';
-      state.project = null;
-      renderProjectScope();
+    if (user && typeof reloadUserScopedState === 'function') {
+      reloadUserScopedState();
+    } else {
+      if (typeof loadThreads === 'function') {
+        loadThreads();
+        renderThreads();
+        renderActiveThread();
+      }
+      if (typeof renderProjectScope === 'function') {
+        state.projectId = '';
+        state.project = null;
+        renderProjectScope();
+      }
     }
   }
 

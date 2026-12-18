@@ -125,6 +125,21 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS idx_chat_messages_conversation
   ON chat_messages(conversation_id, id ASC);
 
+-- Per-user chat client state (Phase AZ): the chat page keeps no
+-- browser localStorage; its state rows (threads, active thread,
+-- projects, theme, models, config, sessions, search URLs, canvas)
+-- live here, one row per (user_id, key). Reads never seed or overwrite
+-- an existing row; writes update only the key the user changed.
+CREATE TABLE IF NOT EXISTS chat_user_state (
+  user_id TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, key)
+);
+CREATE INDEX IF NOT EXISTS idx_chat_user_state_user
+  ON chat_user_state(user_id, updated_at DESC);
+
 -- sessions table (Phase M): random tokens with an expiry; logout revokes.
 CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,
