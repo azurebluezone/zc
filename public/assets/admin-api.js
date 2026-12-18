@@ -341,6 +341,10 @@
     providerModels() { return call("/api/admin/provider-models"); },
   };
 
+  const runtime = {
+    list() { return call("/api/admin/runtime"); },
+  };
+
   const users = {
     list() { return call("/api/admin/users"); },
     create(body) { return post("/api/admin/users", body || {}); },
@@ -422,6 +426,7 @@
     transportExample: transportExample,
     providers: providers,
     models: models,
+    runtime: runtime,
     users: users,
     agents: agents,
     services: services,

@@ -3929,6 +3929,14 @@ function createHttpHandler() {
         });
         return;
       }
+      // Live runtime view: one bounded probe per configured provider plus
+      // Ollama's loaded-model list. Admin-only; keys never leave the server.
+      if (req.method === "GET" && url.pathname === "/api/admin/runtime") {
+        if (!requireAdmin()) return;
+        const status = await state.providerAdmin.runtimeStatus();
+        sendJson(res, 200, status);
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/api/admin/providers") {
         if (!requireAdmin()) return;
         const body = await bodyOr400();

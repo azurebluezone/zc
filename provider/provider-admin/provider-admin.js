@@ -1065,6 +1065,113 @@ function createProviderAdmin(opts) {
     };
   }
 
+  // ─── Runtime status (live) ───────────────────────────────────────
+  // One bounded live probe per configured provider row: reachability, the
+  // live model list from the adapter, and for Ollama the currently loaded
+  // models (/api/ps). Never returns keys or raw upstream bodies; never
+  // throws on a single provider failure — the entry carries the error.
+  const runtimeTimeoutMs = (() => {
+    const raw = Number(env.PROVIDER_RUNTIME_PROBE_TIMEOUT_MS);
+    return Number.isFinite(raw) && raw > 0 ? raw : Math.min(timeoutMs, 4000);
+  })();
+
+  async function ollamaLoaded(cfg) {
+    if (cfg.socketPath || !cfg.baseUrl) return [];
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), runtimeTimeoutMs);
+    try {
+      const root = String(cfg.baseUrl).replace(/\/+$/, "").replace(/\/v1$/i, "");
+      const res = await fetch(root + "/api/ps", { signal: ctrl.signal });
+      if (!res.ok) return [];
+      const body = await res.json();
+      if (!body || !Array.isArray(body.models)) return [];
+      return body.models
+        .map((m) => ({
+          model: m.name || m.model || "",
+          size_bytes: Number(m.size) || 0,
+          expires_at: m.expires_at || "",
+        }))
+        .filter((m) => m.model);
+    } catch (_) {
+      return [];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function runtimeEntry(row) {
+    const p = rowToProvider(row);
+    const envDisabled = envDisabledForId(p.id, env);
+    const cfg = rowToConfig(row, env);
+    const transport = p.socketPath
+      ? "uds"
+      : /^https:/i.test(cfg.baseUrl || "")
+        ? "https"
+        : "http";
+    const entry = {
+      id: p.id,
+      name: p.name,
+      kind: p.type,
+      transport,
+      enabled: p.enabled && !envDisabled,
+      reachable: false,
+      status: 0,
+      models: [],
+      loaded_models: [],
+      error: null,
+      ms: 0,
+    };
+    if (!entry.enabled) {
+      entry.error = envDisabled ? "env-disabled" : "admin-disabled";
+      return entry;
+    }
+    const t0 = now();
+    let timer = null;
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(
+        () => resolve({ ok: false, error: "runtime probe timeout after " + runtimeTimeoutMs + "ms" }),
+        runtimeTimeoutMs,
+      );
+    });
+    let res;
+    try {
+      res = await Promise.race([probe(cfg, cfg.key ? [cfg.key] : []), timeout]);
+    } catch (e) {
+      res = { ok: false, error: e && e.message ? e.message : String(e) };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    entry.ms = Math.max(0, now() - t0);
+    if (res && res.ok) {
+      entry.reachable = true;
+      entry.status = 200;
+      entry.models = Array.isArray(res.models) ? res.models : [];
+      health.markSuccess(p.id);
+    } else {
+      entry.status = 502;
+      entry.error = (res && res.error) || "provider probe failed";
+      health.markFailure(p.id, entry.error);
+    }
+    if (entry.reachable && p.type === "ollama") {
+      entry.loaded_models = await ollamaLoaded(cfg);
+    }
+    return entry;
+  }
+
+  async function runtimeStatus() {
+    const rows = db
+      .prepare("SELECT * FROM providers ORDER BY priority ASC, id ASC")
+      .all();
+    const providers = await Promise.all(rows.map((row) => runtimeEntry(row)));
+    return {
+      ok: true,
+      count: providers.length,
+      reachable: providers.filter((p) => p.reachable).length,
+      checkedAt: new Date(now()).toISOString(),
+      providers,
+    };
+  }
+
   return {
     listProviders,
     providerSummary,
@@ -1075,6 +1182,7 @@ function createProviderAdmin(opts) {
     validateProvider,
     setDefaultProvider,
     setProviderEnabled,
+    runtimeStatus,
   };
 }
 

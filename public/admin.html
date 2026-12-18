@@ -1497,17 +1497,17 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel stat">
 <div class="stat-label">Loaded models</div>
 <div class="stat-value" id="loadedCount">—</div>
-<div class="stat-note">From GET /admin/runtime</div>
+<div class="stat-note">Live probe per provider</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Runtime state</div>
 <div class="stat-value" style="font-size:16px;margin-top:12px"><span class="tag" id="runtimeState">—</span></div>
-<div class="stat-note">No live runtime query</div>
+<div class="stat-note">Live status from admin runtime API</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Last runtime read</div>
 <div class="stat-value" id="runtimeLastRead" style="font-size:15px">—</div>
-<div class="stat-note">GET /admin/runtime</div>
+<div class="stat-note">Live provider probe</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Logs directory</div>
@@ -2057,8 +2057,16 @@ td { font-size:12.5px; line-height:1.5; }
         }
 
         async function loadRuntime() {
-            loaded = new Set(models.filter(m => m.enabled).map(m => m.id));
-            runtime = [];
+            const body = await ZCAdmin.runtime.list();
+            runtime = (body.providers || []).map(p => ({
+                id: p.id, kind: p.kind, transport: p.transport,
+                reachable: !!p.reachable, status: p.status,
+                models: p.models || [], loaded_models: p.loaded_models || [],
+                model_alias: p.model_alias || '', model_path: p.model_path || '',
+                error: p.error || null, ms: p.ms || 0,
+            }));
+            loaded = new Set();
+            for (const p of runtime) for (const m of (p.loaded_models || [])) loaded.add(p.id + '/' + m.model);
             renderRuntime(); renderModels(); renderDashboard();
         }
 
@@ -2358,16 +2366,16 @@ td { font-size:12.5px; line-height:1.5; }
                         detail: [m.size_bytes ? Math.round(m.size_bytes / 1024 / 1024) + ' MiB' : null, m.expires_at ? 'until ' + clock(m.expires_at) : null].filter(Boolean).join(' · '),
                         state: 'Loaded in RAM', reachable: entry.reachable, loaded: true
                     });
-                    if (!list.length) rows.push({ model: '—', provider: entry.id, detail: '', state: entry.reachable ? 'Reachable, nothing loaded' : 'Unreachable (HTTP ' + entry.status + ')', reachable: entry.reachable, loaded: false });
+                    if (!list.length) rows.push({ model: '—', provider: entry.id, detail: '', state: entry.reachable ? 'Reachable, nothing loaded' : 'Unreachable (' + (entry.error || entry.status) + ')', reachable: entry.reachable, loaded: false });
                 } else if (entry.kind === 'llamacpp') {
                     rows.push({
                         model: entry.model_alias || entry.model_path || '—', provider: entry.id,
                         detail: [entry.quantization, entry.n_ctx ? 'ctx ' + entry.n_ctx : null, entry.n_slots ? entry.n_slots + ' slot' : null, entry.build_info].filter(Boolean).join(' · '),
-                        state: entry.reachable ? 'Serving (mmap)' : 'Unreachable (HTTP ' + entry.status + ')',
+                        state: entry.reachable ? 'Serving (mmap)' : 'Unreachable (' + (entry.error || entry.status) + ')',
                         reachable: entry.reachable, loaded: entry.reachable
                     });
                 } else {
-                    rows.push({ model: (entry.models || []).length + ' declared', provider: entry.id, detail: entry.transport || '', state: entry.reachable ? 'Reachable' : 'Unreachable (HTTP ' + entry.status + ')', reachable: entry.reachable, loaded: false });
+                    rows.push({ model: (entry.models || []).length + ' live models', provider: entry.id, detail: entry.transport || '', state: entry.reachable ? 'Reachable' : 'Unreachable (' + (entry.error || entry.status) + ')', reachable: entry.reachable, loaded: false });
                 }
             }
             $('#loadedCount').textContent = loaded.size;
@@ -2375,12 +2383,12 @@ td { font-size:12.5px; line-height:1.5; }
             $('#runtimeState').textContent = runtime.length ? reachable + '/' + runtime.length + ' reachable' : '—';
             $('#runtimeState').className = 'tag ' + (reachable === runtime.length && runtime.length ? 'green' : runtime.length ? 'amber' : '');
             $('#runtimeLastRead').textContent = new Date().toLocaleTimeString();
-            $('#runtimeLogNote').textContent = [...new Set(runtime.map(r => r.kind).filter(Boolean))].join(' · ') || 'From GET /admin/runtime';
+            $('#runtimeLogNote').textContent = [...new Set(runtime.map(r => r.kind).filter(Boolean))].join(' · ') || 'Live probe per provider';
             if (state.system && state.system.logs) {
                 $('#runtimeLogDir').textContent = state.system.logs.dir || '—';
                 $('#dashLogDir').textContent = state.system.logs.dir || '—';
             }
-            $('#runtimeTable').innerHTML = rows.map(r => `<tr><td><div class="item-name mono">${esc(r.model)}</div><div class="item-sub mono">${esc(r.detail || '')}</div></td><td>${esc(r.provider)}</td><td><span class="tag ${r.reachable ? 'green' : 'red'}">${esc(r.state)}</span></td><td><div class="row-actions">${r.loaded && r.model && r.model !== '—' ? `<button class="btn small danger" data-runtime-unload="${esc(r.provider + '/' + r.model)}">Unload</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="4"><div class="empty"><strong>No runtime data</strong><p>GET /admin/runtime returned no providers.</p></div></td></tr>';
+            $('#runtimeTable').innerHTML = rows.map(r => `<tr><td><div class="item-name mono">${esc(r.model)}</div><div class="item-sub mono">${esc(r.detail || '')}</div></td><td>${esc(r.provider)}</td><td><span class="tag ${r.reachable ? 'green' : 'red'}">${esc(r.state)}</span></td><td><div class="row-actions">${r.loaded && r.model && r.model !== '—' ? `<button class="btn small danger" data-runtime-unload="${esc(r.provider + '/' + r.model)}">Unload</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="4"><div class="empty"><strong>No runtime data</strong><p>Admin runtime API returned no providers.</p></div></td></tr>';
             $$('[data-runtime-unload]').forEach(b => b.onclick = () => toggleModel(b.dataset.runtimeUnload));
         }
 
