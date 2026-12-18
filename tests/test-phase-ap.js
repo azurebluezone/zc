@@ -428,14 +428,8 @@ async function mainTest() {
   });
   check("ssotBudget 2500 keeps the SSOT layer", packFull.text.indexOf("AP-SSOT-MARKER") !== -1 && packFull.layers.ssot.included === true);
 
-  // ── D-28 (fresh repo): the README never claims a phase is unpushed ──
-  // The old README carried one bullet per phase ("phase AO pushed");
-  // the new README has no per-phase bullets, so the check is the
-  // equivalent guard in its new form: no unpushed claim anywhere. Broader
-  // than the old check (covers all phases, not just AO) — it fails if
-  // anyone records a phase as unpushed after it was pushed.
-  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  check("README never claims a phase is unpushed", readme.indexOf("পুশ হয়নি") === -1);
+  // ── D-28 (fresh repo): removed — the README was deleted and no test
+  // may depend on documentation files.
 
   // ── D-27: a real start.js boot writes aliases only ──
   fs.mkdirSync(AP_DATA2, { recursive: true });

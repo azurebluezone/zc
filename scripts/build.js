@@ -127,8 +127,6 @@ const COPY_FILES = [
   "api.js",
   "package.json",
   "identity.json",
-  "PERSONAS.md",
-  "README.md",
 ];
 
 // Operator state, not build output. One copy lives in the checkout and dist

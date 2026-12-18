@@ -4281,11 +4281,11 @@ function createHttpHandler() {
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/tools/manifest") {
-        // BUILTIN_TOOLS are objects ({name, description, ...}); the
-        // manifest takes name strings. External tools already carry
-        // fullName (server__tool).
-        const names = BUILTIN_TOOLS.map((t) => t.name).concat(externalMcp.getAllTools().map((t) => t.fullName));
-        sendJson(res, 200, { ok: true, manifest: toolsManifest(names) });
+        // Pass the live tools (BUILTIN_TOOLS carry inputSchema; external
+        // tools carry fullName + inputSchema) so the manifest is computed
+        // from schemas, not from a hardcoded count.
+        const allTools = BUILTIN_TOOLS.concat(externalMcp.getAllTools());
+        sendJson(res, 200, { ok: true, manifest: toolsManifest(allTools) });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/sessions") {
