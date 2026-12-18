@@ -1,0 +1,1 @@
+{"domain":"general","forbidden":["fake-work"],"id":"team-heart","modelId":"team-sync","modelReal":"minimaxai/minimax-m3.1-flash","name":"Team Heart - Jara","priority":7,"provider":null,"requires":[],"role":"general","tools":[],"triggers":["team","coordination","morale","communication"]}

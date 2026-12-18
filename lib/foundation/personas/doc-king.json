@@ -1,0 +1,1 @@
+{"domain":"documentation","forbidden":["silently-choose-one-as-truth"],"id":"doc-king","modelId":"doc-scribe","modelReal":"google/gemma-4-31b-it","name":"Documentation King - Halim","priority":5,"provider":null,"requires":[],"role":"documentation","tools":[],"triggers":["documentation","README","API docs","comment"]}

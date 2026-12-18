@@ -1,0 +1,194 @@
+{
+ "_note": "Measured from MCP_TOOLS in api.js, azurebluezone/zombiebd commit 04a586702368781c46767a14b49c995ca7c49d13 (lines 9099-9451). Descriptions verbatim; required params as listed. Param property schemas NOT included, so catalog byte totals computed from this file are a lower bound.",
+ "tools": [
+  {
+   "name": "read_file",
+   "description": "Read a file from the filesystem",
+   "required": [
+    "path"
+   ]
+  },
+  {
+   "name": "write_file",
+   "description": "Write content to a file (creates directories)",
+   "required": [
+    "path",
+    "content"
+   ]
+  },
+  {
+   "name": "set_working_dir",
+   "description": "Set MCP working directory for relative file paths",
+   "required": [
+    "directory"
+   ]
+  },
+  {
+   "name": "get_working_dir",
+   "description": "Get current MCP working directory",
+   "required": []
+  },
+  {
+   "name": "tool_search",
+   "description": "Search the live tool catalog by keyword. Returns matching tool names, descriptions and full JSON schemas. Call this first when you need a capability; call with an empty query to list every tool name. This keeps the per-request tool payload small.",
+   "required": []
+  },
+  {
+   "name": "web_search",
+   "description": "Search the web for real-time information",
+   "required": [
+    "query"
+   ]
+  },
+  {
+   "name": "agent_mission",
+   "description": "Execute a mission with all agents in parallel",
+   "required": [
+    "input"
+   ]
+  },
+  {
+   "name": "agent_single",
+   "description": "Execute with a single agent",
+   "required": [
+    "input",
+    "agent_id"
+   ]
+  },
+  {
+   "name": "get_memory",
+   "description": "Retrieve session memory",
+   "required": [
+    "session_id"
+   ]
+  },
+  {
+   "name": "memory_recent",
+   "description": "List the newest archived project sessions from SQLite (id, date, summary, key points, tags). Session history is not injected automatically; call this only when the user asks about earlier sessions.",
+   "required": []
+  },
+  {
+   "name": "memory_search",
+   "description": "Search archived project sessions in SQLite by keyword (summary, key points, decisions, tags). Use when the user refers to earlier work; returns matching archives newest first.",
+   "required": [
+    "query"
+   ]
+  },
+  {
+   "name": "read_ssot",
+   "description": "Read the current SSOT.md (Single Source of Truth) file — contains auto-detected project info",
+   "required": []
+  },
+  {
+   "name": "append_syllabus",
+   "description": "Append a knowledge entry to the project syllabus.md — the shared learning log ALL agents read (append-only; never overwrites). Use when you learn something new worth keeping.",
+   "required": [
+    "topic",
+    "summary"
+   ]
+  },
+  {
+   "name": "list_directory",
+   "description": "List contents of a directory",
+   "required": [
+    "path"
+   ]
+  },
+  {
+   "name": "open_browser",
+   "description": "Open a file or URL in the default browser (uses xdg-open/open/start)",
+   "required": [
+    "target"
+   ]
+  },
+  {
+   "name": "browse_cdp",
+   "description": "Headless-browse a URL via Chrome DevTools Protocol over a PIPE (zero HTTP control channel — no port, no websocket). Opens a page with headless Chrome and returns text, HTML, title, a screenshot (saved to a temp file), computed styles, element queries, the page outline, links or console output. Use for reading AND visually inspecting local or remote pages.",
+   "required": [
+    "url"
+   ]
+  },
+  {
+   "name": "call_agent",
+   "description": "Call another agent for a specific sub-task. Use when the task needs specialized knowledge from another agent (e.g., security review, bug hunting, performance tuning).",
+   "required": [
+    "agent_id",
+    "task"
+   ]
+  },
+  {
+   "name": "terminal",
+   "description": "Run a shell command in the server terminal (cwd = MCP working dir). Returns stdout/stderr/exit code. Windows: PowerShell 5.1; Linux/macOS: bash.",
+   "required": [
+    "command"
+   ]
+  },
+  {
+   "name": "delete_file",
+   "description": "Delete a file or directory (recursive for directories)",
+   "required": [
+    "path"
+   ]
+  },
+  {
+   "name": "rename_file",
+   "description": "Rename or move a file/directory",
+   "required": [
+    "from",
+    "to"
+   ]
+  },
+  {
+   "name": "grep",
+   "description": "Search file contents with a regex or plain text pattern inside the MCP working dir (bounded depth). Returns matching file paths + line snippets.",
+   "required": [
+    "query"
+   ]
+  },
+  {
+   "name": "glob",
+   "description": "Find files by glob pattern inside the MCP working dir (e.g. '**/*.{js,ts}')",
+   "required": [
+    "pattern"
+   ]
+  },
+  {
+   "name": "db_query",
+   "description": "Run a SQL query against a configured database (MySQL/SQLite/PostgreSQL). Config comes from env vars ONLY (DB_TYPE, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_SQLITE_PATH, DB_TIMEOUT, PHP_BIN). MySQL/PostgreSQL use a PHP PDO bridge (db-bridge.php); SQLite uses Node built-in node:sqlite. Cross-platform (Windows/Linux/macOS).",
+   "required": [
+    "query"
+   ]
+  },
+  {
+   "name": "db_list_tables",
+   "description": "List tables in the configured database (MySQL/SQLite/PostgreSQL). Config from env vars ONLY (DB_*). Cross-platform.",
+   "required": []
+  },
+  {
+   "name": "exec",
+   "description": "Run a shell command cross-platform in any folder. Windows uses PowerShell, Linux/macOS uses bash (override via EXEC_SHELL_WIN / EXEC_SHELL_LINUX env). Config from env vars ONLY (EXEC_SHELL_WIN, EXEC_SHELL_LINUX, EXEC_TIMEOUT, EXEC_MAX_BUFFER).",
+   "required": [
+    "command"
+   ]
+  },
+  {
+   "name": "http_request",
+   "description": "Make an HTTP request (GET/POST/PUT/PATCH/DELETE) using Node built-in http/https. No external deps. Config: HTTP_TIMEOUT env (ms). Cross-platform.",
+   "required": [
+    "url"
+   ]
+  },
+  {
+   "name": "env_get",
+   "description": "Read an environment variable by name. Config is env-driven (never hardcoded). Values of KEY/SECRET/PASSWORD/TOKEN/AUTH variables are hidden unless reveal_secrets=true.",
+   "required": [
+    "key"
+   ]
+  },
+  {
+   "name": "system_info",
+   "description": "Get cross-platform system info: platform, arch, OS, hostname, Node version, cwd, uptime, memory, non-secret env var names, and the configured DB config (values masked).",
+   "required": []
+  }
+ ]
+}

@@ -1,0 +1,633 @@
+{
+ "generatedAt": "2026-12-11T23:19:07.483Z",
+ "node": "v24.24.0",
+ "agents": [
+  {
+   "id": "code-guru",
+   "role": "architecture",
+   "priority": 1,
+   "tags": [
+    "architecture",
+    "design-patterns",
+    "refactoring",
+    "solid",
+    "clean-code"
+   ],
+   "personaChars": 1309,
+   "modelSet": true
+  },
+  {
+   "id": "bug-hunter",
+   "role": "debugging",
+   "priority": 2,
+   "tags": [
+    "debugging",
+    "error-analysis",
+    "root-cause",
+    "stack-trace",
+    "memory-leak"
+   ],
+   "personaChars": 998,
+   "modelSet": true
+  },
+  {
+   "id": "security-hero",
+   "role": "security",
+   "priority": 3,
+   "tags": [
+    "security",
+    "vulnerability",
+    "owasp",
+    "sql-injection",
+    "xss",
+    "csrf"
+   ],
+   "personaChars": 1237,
+   "modelSet": true
+  },
+  {
+   "id": "perf-wizard",
+   "role": "performance",
+   "priority": 4,
+   "tags": [
+    "performance",
+    "optimization",
+    "caching",
+    "profiling",
+    "latency"
+   ],
+   "personaChars": 1221,
+   "modelSet": true
+  },
+  {
+   "id": "doc-king",
+   "role": "documentation",
+   "priority": 5,
+   "tags": [
+    "documentation",
+    "api-specs",
+    "readme",
+    "technical-writing"
+   ],
+   "personaChars": 1115,
+   "modelSet": true
+  },
+  {
+   "id": "qa-tyrant",
+   "role": "quality",
+   "priority": 6,
+   "tags": [
+    "quality",
+    "testing",
+    "verification",
+    "qa",
+    "consensus"
+   ],
+   "personaChars": 1604,
+   "modelSet": true
+  },
+  {
+   "id": "team-heart",
+   "role": "general",
+   "priority": 7,
+   "tags": [
+    "team",
+    "empathy",
+    "communication",
+    "morale",
+    "coordination"
+   ],
+   "personaChars": 260,
+   "modelSet": true
+  },
+  {
+   "id": "customer-experience-specialist",
+   "role": "customer-experience",
+   "priority": 8,
+   "tags": [
+    "customer-experience",
+    "ux",
+    "retention",
+    "support",
+    "brand-loyalty"
+   ],
+   "personaChars": 4000,
+   "modelSet": true
+  },
+  {
+   "id": "ecommerce-operations-analyst",
+   "role": "ecommerce-operations",
+   "priority": 9,
+   "tags": [
+    "ecommerce",
+    "operations",
+    "inventory",
+    "logistics",
+    "analytics"
+   ],
+   "personaChars": 6848,
+   "modelSet": true
+  }
+ ],
+ "personas": [
+  {
+   "id": "bug-hunter",
+   "domain": "debugging",
+   "role": "debugging",
+   "priority": 2,
+   "triggers": 6,
+   "forbidden": 3,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "code-guru",
+   "domain": "architecture",
+   "role": "architecture",
+   "priority": 1,
+   "triggers": 5,
+   "forbidden": 2,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "customer-experience-specialist",
+   "domain": "customer-experience",
+   "role": "customer-experience",
+   "priority": 8,
+   "triggers": 9,
+   "forbidden": 6,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "doc-king",
+   "domain": "documentation",
+   "role": "documentation",
+   "priority": 5,
+   "triggers": 4,
+   "forbidden": 1,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "ecommerce-operations-analyst",
+   "domain": "ecommerce-operations",
+   "role": "ecommerce-operations",
+   "priority": 9,
+   "triggers": 11,
+   "forbidden": 3,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "perf-wizard",
+   "domain": "performance",
+   "role": "performance",
+   "priority": 4,
+   "triggers": 5,
+   "forbidden": 1,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "qa-tyrant",
+   "domain": "quality",
+   "role": "quality",
+   "priority": 6,
+   "triggers": 5,
+   "forbidden": 1,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "security-hero",
+   "domain": "security",
+   "role": "security",
+   "priority": 3,
+   "triggers": 6,
+   "forbidden": 3,
+   "tools": 0,
+   "provider": null
+  },
+  {
+   "id": "team-heart",
+   "domain": "general",
+   "role": "general",
+   "priority": 7,
+   "triggers": 4,
+   "forbidden": 1,
+   "tools": 0,
+   "provider": null
+  }
+ ],
+ "routes": {
+  "exact": [
+   "/",
+   "/admin",
+   "/api/admin/agents-status",
+   "/api/admin/connector-usage",
+   "/api/admin/conversations",
+   "/api/admin/git-sync",
+   "/api/admin/mcp-connections",
+   "/api/admin/models/test",
+   "/api/admin/provider-models",
+   "/api/admin/providers",
+   "/api/admin/rate-limits",
+   "/api/admin/session-log",
+   "/api/admin/sessions",
+   "/api/admin/ssot-status",
+   "/api/admin/stats",
+   "/api/admin/tools",
+   "/api/admin/users",
+   "/api/agents",
+   "/api/auth/change-password",
+   "/api/auth/login",
+   "/api/auth/logout",
+   "/api/auth/register",
+   "/api/auth/session",
+   "/api/auth/verify",
+   "/api/chat/conversations",
+   "/api/chat/export",
+   "/api/chat/upload",
+   "/api/clients",
+   "/api/config",
+   "/api/config/mcp",
+   "/api/config/origin",
+   "/api/connect",
+   "/api/connectors/messenger/webhook",
+   "/api/connectors/whatsapp/webhook",
+   "/api/domain",
+   "/api/events",
+   "/api/input",
+   "/api/locks",
+   "/api/mcp-clients",
+   "/api/mcp-external",
+   "/api/mcp-remote",
+   "/api/mcp-remote/add",
+   "/api/mcp-remote/remove",
+   "/api/mcp-remote/sync",
+   "/api/memory",
+   "/api/mission",
+   "/api/normalize",
+   "/api/normalize-list",
+   "/api/pusher-config",
+   "/api/rate-limit",
+   "/api/rate-limit/reset",
+   "/api/sessions",
+   "/api/sessions/search",
+   "/api/set-working-dir",
+   "/api/ssot",
+   "/api/syllabus",
+   "/api/system",
+   "/api/tools/manifest",
+   "/api/transports",
+   "/api/v0/models",
+   "/api/v1/anti-dote",
+   "/api/v1/models",
+   "/api/verify-session",
+   "/api/version",
+   "/api/workspace",
+   "/chat",
+   "/health",
+   "/identity",
+   "/mcp",
+   "/status",
+   "/v1/audio/speech",
+   "/v1/audio/transcriptions",
+   "/v1/chat/completions",
+   "/v1/completions",
+   "/v1/embeddings",
+   "/v1/mission",
+   "/v1/models",
+   "/v1/video/generations"
+  ],
+  "prefixes": [
+   "/api/admin/providers/",
+   "/api/connectors/",
+   "/api/locks/",
+   "/assets/"
+  ],
+  "patterns": [],
+  "measuredCount": 82,
+  "adminRoutesRegisteredInModule": 23
+ },
+ "tools": {
+  "builtinTools": [
+   "get_time",
+   "calculate"
+  ],
+  "builtinCount": 2,
+  "extraMcpTool": "get_working_dir",
+  "externalMcpToolsLoaded": 0
+ },
+ "providers": [
+  {
+   "file": "provider/custom.js",
+   "hasChat": false,
+   "hasStream": false,
+   "lines": 145
+  },
+  {
+   "file": "provider/gemini.js",
+   "hasChat": true,
+   "hasStream": true,
+   "lines": 441
+  },
+  {
+   "file": "provider/groq.js",
+   "hasChat": true,
+   "hasStream": true,
+   "lines": 75
+  },
+  {
+   "file": "provider/llamacpp.js",
+   "hasChat": true,
+   "hasStream": true,
+   "lines": 278
+  },
+  {
+   "file": "provider/ollama.js",
+   "hasChat": true,
+   "hasStream": true,
+   "lines": 352
+  },
+  {
+   "file": "provider/openai.js",
+   "hasChat": true,
+   "hasStream": true,
+   "lines": 358
+  },
+  {
+   "file": "provider/opencode.js",
+   "hasChat": true,
+   "hasStream": true,
+   "lines": 69
+  },
+  {
+   "file": "provider/schema-compile.js",
+   "hasChat": false,
+   "hasStream": false,
+   "lines": 495
+  }
+ ],
+ "mcp": {
+  "file": "modules/mcp-protocol.js",
+  "supportedVersions": [],
+  "currentVersion": "2025-06-18",
+  "headers": [
+   "mcp-protocol-version",
+   "mcp-session-id",
+   "accept",
+   "x-mcp-client-dir",
+   "x-mcp-client-name"
+  ]
+ },
+ "modules": [
+  {
+   "module": "client-trust/client-trust.js",
+   "lines": 585
+  },
+  {
+   "module": "auto-setup/auto-setup.js",
+   "lines": 571
+  },
+  {
+   "module": "project-memory.js",
+   "lines": 571
+  },
+  {
+   "module": "edge-proxy.js",
+   "lines": 559
+  },
+  {
+   "module": "auth/auth.js",
+   "lines": 489
+  },
+  {
+   "module": "goals.js",
+   "lines": 452
+  },
+  {
+   "module": "skills/skills.js",
+   "lines": 445
+  },
+  {
+   "module": "syllabus.js",
+   "lines": 437
+  },
+  {
+   "module": "agents.js",
+   "lines": 430
+  },
+  {
+   "module": "mcp-protocol.js",
+   "lines": 410
+  },
+  {
+   "module": "planning/planning.js",
+   "lines": 391
+  },
+  {
+   "module": "workspace-adapter.js",
+   "lines": 375
+  },
+  {
+   "module": "agent-call/agent-call.js",
+   "lines": 372
+  },
+  {
+   "module": "locks/locks.js",
+   "lines": 369
+  },
+  {
+   "module": "mission/mission-router.js",
+   "lines": 366
+  },
+  {
+   "module": "web/working-dir.js",
+   "lines": 357
+  },
+  {
+   "module": "verify.js",
+   "lines": 356
+  },
+  {
+   "module": "workspace.js",
+   "lines": 340
+  },
+  {
+   "module": "tool-loop/tool-loop.js",
+   "lines": 338
+  },
+  {
+   "module": "web/web-interpreter.js",
+   "lines": 337
+  },
+  {
+   "module": "context.js",
+   "lines": 332
+  },
+  {
+   "module": "chat-upload.js",
+   "lines": 324
+  },
+  {
+   "module": "usage-tracking/usage-tracking.js",
+   "lines": 323
+  },
+  {
+   "module": "git-runtime/git-runtime.js",
+   "lines": 313
+  },
+  {
+   "module": "pusher/pusher.js",
+   "lines": 304
+  },
+  {
+   "module": "retention.js",
+   "lines": 301
+  },
+  {
+   "module": "user-cache/user-cache.js",
+   "lines": 290
+  },
+  {
+   "module": "config.js",
+   "lines": 286
+  },
+  {
+   "module": "compiler.js",
+   "lines": 276
+  },
+  {
+   "module": "tool-dispatcher/tool-dispatcher.js",
+   "lines": 265
+  },
+  {
+   "module": "tool-dispatcher/tool-sanitizer.js",
+   "lines": 261
+  },
+  {
+   "module": "mission/mission-executor.js",
+   "lines": 259
+  },
+  {
+   "module": "compiler/compiler.js",
+   "lines": 254
+  },
+  {
+   "module": "context-pack/context-pack.js",
+   "lines": 254
+  },
+  {
+   "module": "intent.js",
+   "lines": 253
+  },
+  {
+   "module": "sessions.js",
+   "lines": 235
+  },
+  {
+   "module": "integrations.js",
+   "lines": 232
+  },
+  {
+   "module": "anti-dote.js",
+   "lines": 228
+  },
+  {
+   "module": "system-prompt.js",
+   "lines": 225
+  },
+  {
+   "module": "skill-db.js",
+   "lines": 221
+  },
+  {
+   "module": "build/build.js",
+   "lines": 218
+  },
+  {
+   "module": "input-classifier.js",
+   "lines": 209
+  },
+  {
+   "module": "skill-parser.js",
+   "lines": 178
+  },
+  {
+   "module": "cors/cors.js",
+   "lines": 174
+  },
+  {
+   "module": "client-trust/node-tls-probe.js",
+   "lines": 172
+  },
+  {
+   "module": "surface-policy.js",
+   "lines": 172
+  },
+  {
+   "module": "system-identity.js",
+   "lines": 170
+  },
+  {
+   "module": "chat-interpreter.js",
+   "lines": 162
+  },
+  {
+   "module": "watchdog.js",
+   "lines": 152
+  },
+  {
+   "module": "web-search/web-search.js",
+   "lines": 138
+  },
+  {
+   "module": "db-retention.js",
+   "lines": 134
+  },
+  {
+   "module": "data-prune.js",
+   "lines": 113
+  },
+  {
+   "module": "multipart.js",
+   "lines": 110
+  },
+  {
+   "module": "build/node-check-seam.js",
+   "lines": 104
+  },
+  {
+   "module": "provider-models.js",
+   "lines": 99
+  },
+  {
+   "module": "ssot-status/ssot-status.js",
+   "lines": 99
+  },
+  {
+   "module": "session-search/session-search.js",
+   "lines": 67
+  },
+  {
+   "module": "compiler/node-syntax-seam.js",
+   "lines": 60
+  },
+  {
+   "module": "emoji-strip/emoji-strip.js",
+   "lines": 50
+  },
+  {
+   "module": "web/node-fs-seam.js",
+   "lines": 24
+  }
+ ],
+ "entryLines": {
+  "api.js": 5619,
+  "start.js": 1682
+ },
+ "testFiles": 65
+}

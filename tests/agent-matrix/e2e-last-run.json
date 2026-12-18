@@ -1,0 +1,271 @@
+{
+  "ranAt": "2026-12-12T00:51:00.562Z",
+  "gateway": {
+    "version": "3.2.1",
+    "appRoot": "throwaway temp dir",
+    "port": 5099,
+    "provider": "canned in-process",
+    "mcpChild": "canned stdio child"
+  },
+  "env": {
+    "bootSeed": "models=8 stale=0 agents=9 rules=6 served=8",
+    "bootAuth": "default accounts seeded=2 default-password warnings=2",
+    "providers": {
+      "OPENCODE_BASE": "http://127.0.0.1:9/v1",
+      "OPENCODE_KEY": "empty",
+      "OPENCODE_MODELS": "empty",
+      "GROQ_BASE": "http://127.0.0.1:9/v1",
+      "GROQ_KEY": "set(len=56)",
+      "GROQ_MODELS": "empty",
+      "GEMINI_BASE": "http://127.0.0.1:9",
+      "GEMINI_KEY": "set(len=53)",
+      "GEMINI_MODELS": "empty",
+      "CUSTOM_PROVIDER_1_ENABLED": "true",
+      "CUSTOM_PROVIDER_1_URL": "http://127.0.0.1:5100/v1",
+      "CUSTOM_PROVIDER_1_KEY": "set(len=6)",
+      "CUSTOM_PROVIDER_1_MODELS": "primary-model,spare-model,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning,nvidia/nemotron-3.5-bolt-e4b,minimaxai/minimax-m3.1-flash,google/gemma-4-31b-it,stepfun-ai/step-5-preview,nvidia/nemotron-3.5-lightning-30b-a3b",
+      "OLLAMA_BASE": "http://127.0.0.1:9/v1",
+      "OLLAMA_CLOUD_BASE": "http://127.0.0.1:9"
+    },
+    "dbProviders": [
+      "opencode(p1)",
+      "groq(p2)",
+      "gemini(p3)",
+      "ollama(p4)",
+      "ollama_cloud(p5)",
+      "custom_1(p6)"
+    ],
+    "models": [
+      {
+        "provider": "custom_1",
+        "name": "google/gemma-4-31b-it"
+      },
+      {
+        "provider": "custom_1",
+        "name": "minimaxai/minimax-m3.1-flash"
+      },
+      {
+        "provider": "custom_1",
+        "name": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+      },
+      {
+        "provider": "custom_1",
+        "name": "nvidia/nemotron-3.5-bolt-e4b"
+      },
+      {
+        "provider": "custom_1",
+        "name": "nvidia/nemotron-3.5-lightning-30b-a3b"
+      },
+      {
+        "provider": "custom_1",
+        "name": "primary-model"
+      },
+      {
+        "provider": "custom_1",
+        "name": "spare-model"
+      },
+      {
+        "provider": "custom_1",
+        "name": "stepfun-ai/step-5-preview"
+      }
+    ],
+    "agents": [
+      {
+        "id": "code-guru",
+        "model": "nvidia/nemotron-3.5-bolt-e4b"
+      },
+      {
+        "id": "bug-hunter",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+      },
+      {
+        "id": "security-hero",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+      },
+      {
+        "id": "perf-wizard",
+        "model": "nvidia/nemotron-3.5-bolt-e4b"
+      },
+      {
+        "id": "doc-king",
+        "model": "google/gemma-4-31b-it"
+      },
+      {
+        "id": "qa-tyrant",
+        "model": "google/gemma-4-31b-it"
+      },
+      {
+        "id": "team-heart",
+        "model": "minimaxai/minimax-m3.1-flash"
+      },
+      {
+        "id": "customer-experience-specialist",
+        "model": "minimaxai/minimax-m3.1-flash"
+      },
+      {
+        "id": "ecommerce-operations-analyst",
+        "model": "stepfun-ai/step-5-preview"
+      }
+    ]
+  },
+  "passed": 22,
+  "failed": 4,
+  "items": [
+    {
+      "area": "C",
+      "name": "dist/ rebuilt from source before the run",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "D",
+      "name": "external MCP servers loaded at boot",
+      "ok": true,
+      "detail": "[\"  [+] file: mcp-config.json (created)\",\"[BOOT] integrate    ok (4ms) — sessions + mcp + working-dir + project-memory + identity\",\"[EXTERNAL_MCP] folder config: 1 server(s)\",\"[BOOT] mcp          ok (52ms) — 1 servers\",\"[BOOT] listen       ok (206ms) — http://127.0.0.1:5099 (uds off) — GET /health, "
+    },
+    {
+      "area": "C",
+      "name": "gateway boots on the throwaway APP_ROOT",
+      "ok": true,
+      "detail": "port=5099 data=/tmp/zc-e2e-ieWNPD/data"
+    },
+    {
+      "area": "A",
+      "name": "every env-declared provider has an enabled DB row",
+      "ok": true,
+      "detail": "declared=custom_1"
+    },
+    {
+      "area": "A",
+      "name": "models table mirrors the provider's ENV model list",
+      "ok": true,
+      "detail": "env=8 db=8"
+    },
+    {
+      "area": "A",
+      "name": "no provider row is left with zero model rows",
+      "ok": false,
+      "detail": "opencode:0 groq:0 gemini:0 ollama:0 ollama_cloud:0 custom_1:8"
+    },
+    {
+      "area": "B",
+      "name": "every agent's model is a served model row",
+      "ok": true,
+      "detail": "agents=9"
+    },
+    {
+      "area": "C",
+      "name": "credential minted inside the throwaway DB",
+      "ok": true,
+      "detail": "key stored, never printed"
+    },
+    {
+      "area": "C",
+      "name": "chat route refuses an unauthenticated call",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "area": "C",
+      "name": "OpenAI chat.completion envelope",
+      "ok": true,
+      "detail": "status=200 model=team-sync"
+    },
+    {
+      "area": "C",
+      "name": "builtin tool call in choices[0].message.tool_calls",
+      "ok": true,
+      "detail": "id/type/function.name/arguments ok"
+    },
+    {
+      "area": "C",
+      "name": "the call names the offered dispatcher tool",
+      "ok": false,
+      "detail": "name=get_time"
+    },
+    {
+      "area": "C",
+      "name": "finish_reason stop: the gateway executed the call itself",
+      "ok": true,
+      "detail": "finish=stop executed=get_time"
+    },
+    {
+      "area": "C",
+      "name": "response carries no served-model name",
+      "ok": true,
+      "detail": "model=team-sync"
+    },
+    {
+      "area": "D",
+      "name": "MCP over HTTP without a credential is refused",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "area": "D",
+      "name": "POST /mcp initialize opens a session",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "area": "D",
+      "name": "tools/list exposes the external server's tool",
+      "ok": true,
+      "detail": "tools=get_time,calculate,get_working_dir,e2e__echo"
+    },
+    {
+      "area": "D",
+      "name": "tools/call executes in the MCP child",
+      "ok": true,
+      "detail": "text=mcp-echo:hello"
+    },
+    {
+      "area": "D",
+      "name": "tools/list without initialize is refused",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "area": "E",
+      "name": "MCP tool call in choices[0].message.tool_calls",
+      "ok": true,
+      "detail": "shape ok"
+    },
+    {
+      "area": "E",
+      "name": "function.arguments carry the MCP tool name and args",
+      "ok": true,
+      "detail": "{\"text\":\"hello\"}"
+    },
+    {
+      "area": "E",
+      "name": "the gateway executed the MCP tool server-side",
+      "ok": false,
+      "detail": "ok=false"
+    },
+    {
+      "area": "E",
+      "name": "round 2 answer contains the real MCP result",
+      "ok": false,
+      "detail": "FINAL:{\"error\":\"unknown-tool\"}"
+    },
+    {
+      "area": "E",
+      "name": "tool_choice none offers no tools and reports no call",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "area": "E",
+      "name": "tool_choice can name an MCP tool (not only a builtin)",
+      "ok": true,
+      "detail": "status=200 error=none"
+    },
+    {
+      "area": "E",
+      "name": "streaming path still answers SSE",
+      "ok": true,
+      "detail": "events=2"
+    }
+  ]
+}

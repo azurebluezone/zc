@@ -1,0 +1,3101 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>zombie-gateway · Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<style>
+        :root {
+            --bg: #171a1d;
+            --side: #101315;
+            --top: #101315;
+            --panel: #1b1f22;
+            --panel2: #15191c;
+            --line: #2a2f33;
+            --muted: #78838b;
+            --text: #dce2e5;
+            --white: #f4f7f8;
+            --green: #20c96b;
+            --green2: #123b25;
+            --green3: #17492c;
+            --red: #ef6464;
+            --amber: #e8b455;
+            --blue: #73a9ff
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font: 12px Inter, system-ui, sans-serif;
+            overflow: hidden
+        }
+
+        button,
+        input,
+        select,
+        textarea {
+            font: inherit
+        }
+
+        button {
+            cursor: pointer
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 1px solid var(--green);
+            outline-offset: 2px
+        }
+
+        .app {
+            height: 100%;
+            display: flex;
+            flex-direction: column
+        }
+
+        .topbar {
+            height: 46px;
+            flex: 0 0 46px;
+            background: var(--top);
+            border-bottom: 1px solid #22272a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 17px;
+            gap: 16px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--white);
+            font-weight: 700;
+            font-size: 12px;
+            white-space: nowrap
+        }
+
+        .logo {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+            background: var(--green);
+            color: #072411;
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            font-weight: 800
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .top-pill {
+            border: 1px solid #17472d;
+            background: #0c2115;
+            color: #65e69a;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 10px;
+            white-space: nowrap
+        }
+
+        .top-icon {
+            width: 26px;
+            height: 26px;
+            border: 1px solid #2a3034;
+            background: #191d20;
+            border-radius: 6px;
+            color: #b5bec3;
+            display: grid;
+            place-items: center
+        }
+
+        .shell {
+            display: flex;
+            min-height: 0;
+            flex: 1
+        }
+
+        .sidebar {
+            width: 220px;
+            flex: 0 0 220px;
+            background: var(--side);
+            border-right: 1px solid #282d31;
+            display: flex;
+            flex-direction: column;
+            overflow: auto
+        }
+
+        .side-inner {
+            padding: 12px 9px 14px;
+            flex: 1
+        }
+
+        .nav-group {
+            margin-bottom: 17px
+        }
+
+        .group-label {
+            font-size: 9px;
+            letter-spacing: .12em;
+            color: #626d74;
+            text-transform: uppercase;
+            padding: 0 9px 7px;
+            font-weight: 700
+        }
+
+        .nav {
+            width: 100%;
+            height: 29px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0 9px;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            color: #a3adb3;
+            background: transparent;
+            text-align: left;
+            margin: 1px 0;
+            font-size: 11px
+        }
+
+        .nav svg {
+            width: 13px;
+            height: 13px;
+            stroke: currentColor;
+            flex: none
+        }
+
+        .nav:hover {
+            background: #1a2023;
+            color: #f4f7f8
+        }
+
+        .nav.active {
+            background: #102b1c;
+            border-color: #153c27;
+            color: #31d978;
+            font-weight: 600
+        }
+
+        .new {
+            margin-left: auto;
+            font-size: 8px;
+            color: #56e88b;
+            background: #12371f;
+            border-radius: 4px;
+            padding: 2px 5px
+        }
+
+        .side-foot {
+            border-top: 1px solid #262b2e;
+            padding: 11px 13px;
+            color: #5f6b72;
+            font-size: 9px;
+            line-height: 1.7
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            overflow: auto;
+            padding: 16px 17px 24px
+        }
+
+        .view {
+            display: none;
+            max-width: 1600px;
+            margin: 0 auto
+        }
+
+        .view.active {
+            display: block
+        }
+
+        .page-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            margin: 0 0 15px
+        }
+
+        .page-title {
+            font-size: 17px;
+            line-height: 1.3;
+            font-weight: 700;
+            color: var(--white);
+            letter-spacing: -.025em;
+            margin: 0 0 4px
+        }
+
+        .sub {
+            color: #89949b;
+            font-size: 10px;
+            line-height: 1.55;
+            margin: 0
+        }
+
+        .btn {
+            border: 1px solid #30373b;
+            background: #202528;
+            color: #d6dfe3;
+            padding: 7px 10px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 600;
+            white-space: nowrap
+        }
+
+        .btn:hover {
+            background: #2a3034;
+            border-color: #485158
+        }
+
+        .btn.green {
+            background: var(--green);
+            border-color: var(--green);
+            color: #062411
+        }
+
+        .btn.green:hover {
+            background: #39dc7f
+        }
+
+        .btn.softgreen {
+            background: #10291a;
+            border-color: #1d4d2d;
+            color: #5fe68f
+        }
+
+        .btn.danger {
+            background: #2a1718;
+            border-color: #613334;
+            color: #ff9696
+        }
+
+        .btn.small {
+            padding: 5px 7px;
+            font-size: 9px
+        }
+
+        .btn:disabled {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        .grid {
+            display: grid;
+            gap: 10px
+        }
+
+        .stats {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            margin-bottom: 12px
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            min-width: 0
+        }
+
+        .stat {
+            padding: 13px 14px;
+            min-height: 79px
+        }
+
+        .stat-label {
+            color: #89949b;
+            font-size: 10px;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px
+        }
+
+        .stat-value {
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: -.04em;
+            color: #f3f6f7;
+            margin-top: 8px
+        }
+
+        .stat-note {
+            font-size: 9px;
+            color: #68747b;
+            margin-top: 4px
+        }
+
+        .dashboard-grid {
+            grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr)
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 13px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #e9eef0
+        }
+
+        .panel-desc {
+            font-size: 9px;
+            color: #7c878e;
+            margin-top: 4px
+        }
+
+        .panel-body {
+            padding: 12px 13px
+        }
+
+        .kv {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 8px 0;
+            border-bottom: 1px solid #272c30
+        }
+
+        .kv:last-child {
+            border: 0
+        }
+
+        .kv .k {
+            color: #7f8a91;
+            font-size: 10px
+        }
+
+        .kv .v {
+            color: #dce2e5;
+            font-size: 10px;
+            text-align: right;
+            overflow-wrap: anywhere
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #343b3f;
+            background: #202528;
+            color: #aeb9bf;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            white-space: nowrap
+        }
+
+        .tag.green {
+            color: #62e895;
+            border-color: #215634;
+            background: #10281a
+        }
+
+        .tag.red {
+            color: #ff9b9b;
+            border-color: #5b3434;
+            background: #2b191a
+        }
+
+        .tag.amber {
+            color: #efc674;
+            border-color: #5d4b2a;
+            background: #292213
+        }
+
+        .dot {
+            width: 5px;
+            height: 5px;
+            background: currentColor;
+            border-radius: 50%;
+            display: inline-block
+        }
+
+        .quick-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px
+        }
+
+        .quick {
+            border: 1px solid #30373b;
+            background: #1d2225;
+            border-radius: 6px;
+            padding: 11px;
+            text-align: left;
+            color: #e3e9ec;
+            min-height: 67px
+        }
+
+        .quick:hover {
+            border-color: #3b7450;
+            background: #202923
+        }
+
+        .quick-icon {
+            width: 22px;
+            height: 22px;
+            display: grid;
+            place-items: center;
+            border-radius: 6px;
+            background: #173a25;
+            color: #42df7d;
+            margin-bottom: 7px
+        }
+
+        .quick strong {
+            display: block;
+            font-size: 10px
+        }
+
+        .quick span {
+            display: block;
+            color: #818d94;
+            font-size: 9px;
+            margin-top: 4px;
+            line-height: 1.4
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 10px
+        }
+
+        .search {
+            min-width: 180px;
+            max-width: 300px;
+            flex: 1;
+            position: relative
+        }
+
+        .search input {
+            width: 100%;
+            height: 29px;
+            border: 1px solid #30373b;
+            background: #15191c;
+            border-radius: 6px;
+            padding: 0 10px 0 29px;
+            color: #e4e9eb;
+            outline: none;
+            font-size: 10px
+        }
+
+        .search:before {
+            content: '⌕';
+            position: absolute;
+            left: 10px;
+            top: 5px;
+            color: #849097;
+            font-size: 16px
+        }
+
+        .select,
+        .field {
+            height: 29px;
+            border: 1px solid #30373b;
+            background: #15191c;
+            color: #dce2e5;
+            border-radius: 6px;
+            padding: 0 9px;
+            font-size: 10px;
+            min-width: 0
+        }
+
+        .field {
+            width: 100%;
+            height: auto;
+            padding: 9px 10px
+        }
+
+        .table-wrap {
+            overflow: auto;
+            border: 1px solid #2b3034;
+            border-radius: 7px;
+            background: #1a1e21
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 680px
+        }
+
+        th {
+            height: 31px;
+            background: #202528;
+            color: #7f8c93;
+            font-size: 8px;
+            letter-spacing: .07em;
+            text-transform: uppercase;
+            font-weight: 600;
+            text-align: left;
+            padding: 0 11px;
+            border-bottom: 1px solid #30363a;
+            white-space: nowrap
+        }
+
+        td {
+            padding: 10px 11px;
+            border-bottom: 1px solid #2a2f33;
+            color: #cbd4d9;
+            font-size: 10px;
+            vertical-align: middle
+        }
+
+        tbody tr:last-child td {
+            border-bottom: 0
+        }
+
+        tbody tr:hover {
+            background: #ffffff04
+        }
+
+        .item-name {
+            color: #edf1f3;
+            font-weight: 600;
+            font-size: 10px
+        }
+
+        .item-sub {
+            color: #78858c;
+            font-size: 9px;
+            margin-top: 4px
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            justify-content: flex-end
+        }
+
+        .empty {
+            text-align: center;
+            padding: 42px 15px;
+            color: #77838a
+        }
+
+        .empty-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid #30383d;
+            color: #647178;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 10px;
+            font-size: 14px
+        }
+
+        .empty strong {
+            display: block;
+            color: #cbd4d8;
+            font-size: 11px;
+            margin-bottom: 5px
+        }
+
+        .empty p {
+            margin: 0 0 12px;
+            font-size: 9px
+        }
+
+        .notice {
+            padding: 10px 12px;
+            border: 1px solid #53452b;
+            background: #262115;
+            border-radius: 7px;
+            color: #d6c18f;
+            font-size: 10px;
+            line-height: 1.5;
+            margin-bottom: 12px
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .form-row label {
+            display: block;
+            color: #8b979d;
+            font-size: 9px;
+            margin-bottom: 6px;
+            font-weight: 600
+        }
+
+        .form-row.full {
+            grid-column: 1/-1
+        }
+
+        .form-row textarea {
+            resize: vertical;
+            min-height: 80px
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: #000a;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px
+        }
+
+        .modal-backdrop.open {
+            display: flex
+        }
+
+        .modal {
+            width: min(590px, 100%);
+            max-height: 90vh;
+            overflow: auto;
+            background: #1b2023;
+            border: 1px solid #3a4247;
+            border-radius: 10px;
+            box-shadow: 0 24px 80px #0009
+        }
+
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #30363a
+        }
+
+        .modal-title {
+            font-weight: 700;
+            font-size: 13px
+        }
+
+        .modal-body {
+            padding: 16px
+        }
+
+        .modal-foot {
+            display: flex;
+            justify-content: flex-end;
+            gap: 7px;
+            padding: 12px 16px;
+            border-top: 1px solid #30363a
+        }
+
+        .toast {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 120;
+            background: #10281a;
+            border: 1px solid #24613a;
+            color: #80f0a7;
+            padding: 10px 14px;
+            border-radius: 7px;
+            box-shadow: 0 10px 30px #0007;
+            display: none;
+            font-size: 11px
+        }
+
+        .toast.show {
+            display: block
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px
+        }
+
+        .detail-cell {
+            background: #15191c;
+            border: 1px solid #2a3034;
+            border-radius: 6px;
+            padding: 10px
+        }
+
+        .detail-cell .k {
+            font-size: 9px;
+            color: #7f8b91
+        }
+
+        .detail-cell .v {
+            font-size: 11px;
+            color: #e5ebed;
+            font-weight: 600;
+            margin-top: 7px;
+            overflow-wrap: anywhere
+        }
+
+        .mobile-menu {
+            display: none
+        }
+
+        @media(max-width:1000px) {
+            .sidebar {
+                width: 195px;
+                flex-basis: 195px
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr
+            }
+
+            .top-actions .top-pill {
+                display: none
+            }
+        }
+
+        @media(max-width:700px) {
+            body {
+                overflow: hidden
+            }
+
+            .topbar {
+                padding: 0 10px
+            }
+
+            .mobile-menu {
+                display: grid
+            }
+
+            .brand-label {
+                font-size: 11px
+            }
+
+            .sidebar {
+                position: fixed;
+                z-index: 50;
+                top: 46px;
+                bottom: 0;
+                left: 0;
+                width: 230px;
+                transform: translateX(-100%);
+                transition: transform .18s;
+                box-shadow: 15px 0 45px #0007
+            }
+
+            .sidebar.open {
+                transform: translateX(0)
+            }
+
+            .main {
+                padding: 13px 10px 22px
+            }
+
+            .page-head {
+                flex-direction: column
+            }
+
+            .stats {
+                gap: 7px
+            }
+
+            .stat {
+                padding: 11px;
+                min-height: 72px
+            }
+
+            .stat-value {
+                font-size: 18px
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr
+            }
+
+            .form-row.full {
+                grid-column: auto
+            }
+
+            .detail-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .hide-small {
+                display: none
+            }
+        }
+
+        /* Layout polish: stable card heights, consistent action rows and model cards */
+        .stats {
+            align-items: stretch
+        }
+
+        .stats>.stat {
+            display: flex;
+            flex-direction: column;
+            min-height: 104px
+        }
+
+        .stat-note {
+            margin-top: auto;
+            padding-top: 5px
+        }
+
+        .dashboard-grid {
+            align-items: stretch
+        }
+
+        .dashboard-grid>.panel {
+            height: 100%;
+            min-width: 0
+        }
+
+        .page-head>div:last-child {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+            flex-wrap: wrap
+        }
+
+        .row-actions {
+            flex-wrap: wrap
+        }
+
+        .row-actions .btn {
+            min-width: 52px
+        }
+
+        .model-grid {
+            /* display: grid; */
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            padding: 1px
+        }
+
+        .model-card {
+            min-width: 0;
+            background: #171b1e;
+            border: 1px solid #30373b;
+            padding: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px
+        }
+
+        .model-card:hover {
+            border-color: #3a6249
+        }
+
+        .model-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px
+        }
+
+        .model-card-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: #edf2f4;
+            overflow-wrap: anywhere;
+            line-height: 1.45
+        }
+
+        .model-card-meta {
+            font-size: 9px;
+            color: #7f8c93;
+            margin-top: 4px;
+            overflow-wrap: anywhere
+        }
+
+        .model-card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-height: 21px
+        }
+
+        .model-card-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px
+        }
+
+        .model-card-stat {
+            padding: 8px;
+            background: #202528;
+            border-radius: 5px;
+            min-width: 0
+        }
+
+        .model-card-stat span {
+            display: block;
+            color: #7f8c93;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: .06em
+        }
+
+        .model-card-stat strong {
+            display: block;
+            margin-top: 5px;
+            color: #dce3e6;
+            font-size: 10px;
+            overflow-wrap: anywhere
+        }
+
+        .model-card-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: auto
+        }
+
+        .model-card-actions .btn {
+            flex: 1
+        }
+
+        .chat-layout {
+            display: grid;
+            grid-template-columns: minmax(220px, .75fr) minmax(0, 1.7fr);
+            gap: 12px;
+            align-items: stretch
+        }
+
+        .chat-side { padding: 13px }
+        .chat-layout.config-hidden { grid-template-columns: minmax(0, 1fr) }
+        .chat-layout.config-hidden .chat-side { display:none }
+        .chat-layout.config-hidden .chat-transcript { height: min(68vh, 760px) }
+
+        .chat-transcript {
+            height: 390px;
+            overflow: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .chat-msg {
+            max-width: 88%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            line-height: 1.55;
+            font-size: 11px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        .chat-msg.user {
+            align-self: flex-end;
+            background: #143a25;
+            border: 1px solid #245b39;
+            color: #e1f7e9
+        }
+
+        .chat-msg.assistant {
+            align-self: flex-start;
+            background: #202528;
+            border: 1px solid #30373b;
+            color: #dce2e5
+        }
+
+        .chat-compose {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            border-top: 1px solid var(--line);
+            align-items: flex-end
+        }
+
+        .chat-compose textarea {
+            min-height: 42px;
+            max-height: 130px;
+            resize: vertical;
+            flex: 1
+        }
+
+        .chat-empty {
+            margin: auto;
+            text-align: center;
+            color: #77838a;
+            max-width: 300px;
+            line-height: 1.6
+        }
+
+        .chat-empty strong {
+            display: block;
+            color: #dce2e5;
+            margin-bottom: 5px
+        }
+
+        .admin-table-actions {
+            display: flex;
+            gap: 6px;
+            justify-content: flex-end;
+            flex-wrap: wrap
+        }
+
+        .pill-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        @media(max-width:1100px) {
+            .model-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .chat-layout {
+                grid-template-columns: 1fr
+            }
+
+            .chat-transcript {
+                height: 340px
+            }
+        }
+
+        @media(max-width:700px) {
+            .model-grid {
+                grid-template-columns: 1fr
+            }
+
+            .stats>.stat {
+                min-height: 85px
+            }
+
+            .page-head>div:last-child {
+                justify-content: flex-start
+            }
+
+            .chat-transcript {
+                height: 45vh;
+                min-height: 240px
+            }
+
+            .model-card-actions .btn {
+                min-width: 0
+            }
+        }
+
+        /* Final UI polish: readable hierarchy, calm tables and responsive mapping cards. */
+        :root {
+            --line: #30383d;
+            --muted: #8d999f;
+        }
+        body { font-size: 13px; line-height: 1.5; }
+        .main { padding: 20px 22px 30px; }
+        .page-title { font-size: 20px; letter-spacing: -.03em; }
+        .page-head { align-items: center; margin-bottom: 18px; }
+        .page-head > div > .panel-desc { display: none; }
+        .panel { border-radius: 10px; }
+        .panel-head { padding: 14px 16px; }
+        .panel-title { font-size: 13px; }
+        .panel-body { padding: 15px 16px; }
+        .table-wrap {
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #46524c #171b1e;
+        }
+        table { min-width: 720px; }
+        th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            height: 38px;
+            padding: 0 13px;
+            font-size: 9px;
+            letter-spacing: .075em;
+            background: #22292c;
+        }
+        td {
+            padding: 12px 13px;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        tbody tr:nth-child(even) { background: #ffffff03; }
+        tbody tr:hover { background: #ffffff08; }
+        .item-name { font-size: 12px; }
+        .item-sub { font-size: 10px; line-height: 1.5; }
+        .btn { min-height: 32px; font-size: 11px; }
+        .btn.small { min-height: 28px; font-size: 10px; }
+        .tag { font-size: 10px; padding: 4px 7px; }
+        .field, .select, .search input { min-height: 34px; font-size: 12px; }
+        .model-grid { display: grid; }
+        .model-card { border-radius: 9px; }
+        .service-card { margin-bottom: 14px; overflow: hidden; }
+        .service-card-head { align-items: center; }
+        .service-card-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .service-mapped-count {
+            color: #8e9b92; background: #17231b; border: 1px solid #294735;
+            border-radius: 20px; padding: 3px 9px; font-size: 10px; white-space: nowrap;
+        }
+        .service-current { padding: 0 0 15px; border-bottom: 1px solid var(--line); }
+        .service-section-label {
+            display: block; margin-bottom: 9px; color: #829087;
+            font-size: 9px; font-weight: 700; letter-spacing: .09em;
+        }
+        .provider-section-label { margin-top: 16px; }
+        .service-provider-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+        }
+        .service-provider {
+            min-width: 0; padding: 12px; background: #171c1f;
+            border: 1px solid #30383d; border-radius: 8px;
+        }
+        .service-provider-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px; padding-bottom: 9px; margin-bottom: 7px;
+            border-bottom: 1px solid #2c3337; color: #e3e9eb; font-size: 12px;
+        }
+        .service-model {
+            display: flex !important; align-items: center; gap: 9px;
+            min-width: 0; padding: 8px 7px !important; margin: 2px 0;
+            border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+        }
+        .service-model:hover { background: #202a24; border-color: #2b4b36; }
+        .service-model input { flex: 0 0 auto; accent-color: var(--green); width: 15px; height: 15px; }
+        .service-model-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+        .service-model-copy strong {
+            color: #dce5e0; font-size: 11px; font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+        .service-model-copy small { color: #829087; font-size: 9px; overflow-wrap: anywhere; }
+        .service-model.is-disabled { opacity: .62; }
+        .service-provider-empty { color: #77847c; font-size: 11px; padding: 8px 2px; }
+        .loading-state { color: #9aa69f; padding: 22px; }
+        .muted { color: #87938b; }
+        @media (max-width: 900px) {
+            .main { padding: 16px 14px 24px; }
+            .service-provider-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 700px) {
+            .main { padding: 13px 10px 22px; }
+            .page-head { align-items: flex-start; }
+            .page-title { font-size: 18px; }
+            .service-card-head { align-items: flex-start; flex-direction: column; }
+            .service-card-head > .btn { width: 100%; }
+            .service-card-heading { flex-wrap: wrap; }
+            .panel-head { padding: 12px; }
+            .panel-body { padding: 12px; }
+            th { height: 36px; }
+            td { padding: 10px 11px; }
+        }
+
+    </style>
+<style>
+/* Final correction: remove title subtitles and strengthen readable hierarchy. */
+:root { --font-ui: Inter, "Noto Sans Bengali", "Segoe UI", Roboto, Arial, sans-serif; }
+html, body, button, input, select, textarea { font-family: var(--font-ui); }
+body { font-size: 13.5px; line-height: 1.55; letter-spacing: .005em; }
+.page-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin: 0 0 20px; }
+.page-title { font-size:22px; line-height:1.3; font-weight:700; letter-spacing:-.025em; margin:0; }
+.panel-head { min-height:52px; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 17px; }
+.panel-title { font-size:14px; line-height:1.4; font-weight:650; letter-spacing:-.01em; }
+.panel-head > div { min-width:0; }
+.panel-head .panel-desc, .page-head .panel-desc { display:none !important; }
+.panel-body { font-size:13px; }
+th { font-size:10.5px; letter-spacing:.065em; }
+td { font-size:12.5px; line-height:1.5; }
+@media (max-width: 720px) {
+ .main { padding:16px 13px 24px; }
+ .page-head { align-items:flex-start; flex-wrap:wrap; gap:12px; }
+ .page-title { font-size:20px; }
+ .panel-head { padding:12px 13px; }
+}
+</style></head>
+<body>
+<div class="app">
+<header class="topbar">
+<div class="brand"><button aria-label="Open menu" class="top-icon mobile-menu" id="mobileMenu">☰</button><span class="logo">Z</span><span class="brand-label">zombie-gateway
+                    <span style="font-weight:400;color:#7b878e">Admin</span></span><button aria-label="Collapse sidebar" class="top-icon hide-small" title="Sidebar">▣</button></div>
+<div class="top-actions"><span class="top-pill"><span class="dot"></span> LOCAL GATEWAY</span><span class="top-pill" id="headerStatus" style="color:#9aa6ad;border-color:#343b40;background:#1b2023"><span class="dot"></span> Connecting…</span><button class="top-icon" id="headerRefresh" title="Refresh current view">↻</button><button class="top-icon" id="headerSettings" title="Settings">⚙</button></div>
+</header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<div class="side-inner">
+<div class="nav-group">
+<div class="group-label">Workspace</div><button class="nav active" data-view="dashboard"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<rect height="7" rx="1" width="7" x="3" y="3"></rect>
+<rect height="7" rx="1" width="7" x="14" y="3"></rect>
+<rect height="7" rx="1" width="7" x="3" y="14"></rect>
+<rect height="7" rx="1" width="7" x="14" y="14"></rect>
+</svg>Overview</button><button class="nav" data-view="activity"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M4 12h4l3-7 4 14 3-7h2"></path>
+</svg>Activity</button>
+</div>
+<div class="nav-group">
+<div class="group-label">AI Gateway</div><button class="nav" data-view="models"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<rect height="16" rx="3" width="16" x="4" y="4"></rect>
+<path d="M9 9h6v6H9zM9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"></path>
+</svg>Model List <span class="new">CATALOGUE</span></button><button class="nav" data-view="chat"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M4 5h16v11H9l-5 4z"></path>
+<path d="M8 9h8M8 12h5"></path>
+</svg>Model Playground</button><button class="nav" data-view="providers"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<circle cx="6" cy="6" r="2.5"></circle>
+<circle cx="18" cy="6" r="2.5"></circle>
+<circle cx="12" cy="18" r="2.5"></circle>
+<path d="M8 7.5 10.5 15M16 7.5 13.5 15M8.5 6h7"></path>
+</svg>Providers</button><button class="nav" data-view="users"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 21a6 6 0 0 1 12 0M17 8h4m-2-2v4"></path></svg>API Users</button><button class="nav" data-ay-view="services">Service Mapping</button><button class="nav" data-ay-view="agents">Agents</button><button class="nav" data-ay-view="connectors">Connectors</button><button class="nav" data-ay-view="conversations">Conversations</button><button class="nav" data-view="runtime"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M4 4h16v16H4zM8 8h8v8H8zM1 8h3m-3 8h3m16-8h3m-3 8h3M8 1v3m8-3v3m-8 16v3m8-3v3"></path>
+</svg>Runtime</button><button class="nav" data-view="memory"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M12 3a8 8 0 0 0-8 8v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-6a8 8 0 0 0-8-8z"></path><path d="M8 10h8M8 14h5"></path></svg>Memory &amp; Cache</button>
+</div>
+<div class="nav-group">
+<div class="group-label">Observability</div><button class="nav" data-view="metrics"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M3 3v18h18M7 15l4-5 4 3 5-7"></path>
+</svg>Usage &amp; Metrics</button><button class="nav" data-view="logs"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"></path>
+</svg>Request Logs</button><button class="nav" data-view="sessions"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<circle cx="12" cy="8" r="4"></circle>
+<path d="M4 21a8 8 0 0 1 16 0"></path>
+</svg>Admin Sessions</button>
+</div>
+<div class="nav-group">
+<div class="group-label">Tools</div><button class="nav" data-view="console"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="m4 5 6 7-6 7M12 19h8"></path>
+</svg>API Console</button><button class="nav" data-view="transport"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 5h16v14H4zM8 9l3 3-3 3m5 0h4"></path></svg>Client transports</button><button class="nav" data-view="mcp"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8"></path></svg>MCP</button><button class="nav" data-view="settings"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="3"></circle>
+<path d="m19 13.5 2 1.5-2 3-2.5-1-2 1v2h-4v-2l-2-1-2.5 1-2-3 2-1.5v-3L2 9l2-3 2.5 1 2-1V4h4v2l2 1 2.5-1 2 3-2 1.5z"></path>
+</svg>Connection &amp; Auth</button>
+</div>
+</div>
+<div class="side-foot">zombie-gateway admin<br/><span style="color:#48545b">Live gateway data</span></div>
+</aside>
+<main class="main" id="main"><div id="ayDefaultPwBanner" style="display:none;margin:14px;padding:12px 16px;border:1px solid #b45309;background:rgba(245,158,11,.14);border-radius:8px"></div>
+<section class="view active" id="view-dashboard">
+<div class="page-head">
+<div>
+<h1 class="page-title">Overview</h1>
+</div>
+<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn" id="refreshAll">↻
+                                Refresh</button><button class="btn green" data-go="models">Browse models ↗</button>
+</div>
+</div>
+<div class="grid stats">
+<div class="panel stat">
+<div class="stat-label">Total models <span style="color:var(--green)">▦</span></div>
+<div class="stat-value" id="statModels">—</div>
+<div class="stat-note">Across configured providers</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Active providers <span style="color:var(--green)">◉</span></div>
+<div class="stat-value" id="statProviders">—</div>
+<div class="stat-note" id="statProvidersNote">Enabled / registered</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Requests (1h) <span style="color:var(--blue)">⌁</span></div>
+<div class="stat-value" id="statRequests">—</div>
+<div class="stat-note" id="statRequestsNote">Waiting for gateway…</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Gateway status <span style="color:var(--green)">●</span></div>
+<div class="stat-value" id="statGateway" style="font-size:17px;margin-top:12px"><span class="tag amber"><span class="dot"></span> Connecting…</span></div>
+<div class="stat-note" id="statGatewayNote">No response yet</div>
+</div>
+</div>
+<div class="grid dashboard-grid">
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Gateway status</div>
+
+</div><span class="tag green" id="dashMode">LIVE</span>
+</div>
+<div class="panel-body">
+<div class="kv"><span class="k">API base URL</span><span class="v mono" id="dashBase"></span></div>
+<div class="kv"><span class="k">Admin API</span><span class="v" id="dashApi"><span class="tag">Not
+                                            connected</span></span></div>
+<div class="kv"><span class="k">Provider schema</span><span class="v">Available in API
+                                        docs</span></div>
+<div class="kv"><span class="k">WebSocket</span><span class="v mono" id="dashWs">/admin/metrics/ws</span>
+</div>
+<div class="kv"><span class="k">Logs directory</span><span class="v mono" id="dashLogDir" style="font-size:10px;word-break:break-all">—</span></div>
+<div class="kv"><span class="k">Busiest model (1h)</span><span class="v mono" id="dashTopModel">—</span></div>
+<div class="kv"><span class="k">Last update</span><span class="v" id="lastUpdate">Waiting for data</span></div>
+<div style="display:flex;gap:7px;margin-top:13px;flex-wrap:wrap"><button class="btn green" data-go="settings">Configure connection</button><button class="btn" data-go="console">Open API Console</button></div>
+</div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Quick actions</div>
+
+</div>
+</div>
+<div class="panel-body">
+<div class="grid quick-grid"><button class="quick" data-go="models"><span class="quick-icon">▦</span><strong>Browse models</strong></button><button class="quick" data-go="providers"><span class="quick-icon">◇</span><strong>Manage
+                                            providers</strong></button><button class="quick" data-go="runtime"><span class="quick-icon">◫</span><strong>Runtime</strong></button><button class="quick" data-go="logs"><span class="quick-icon">≡</span><strong>Request logs</strong></button></div>
+</div>
+</div>
+</div>
+<div class="panel" style="margin-top:11px">
+<div class="panel-head">
+<div>
+<div class="panel-title">Recent activity</div>
+
+</div><button class="btn small" data-go="activity">View activity</button>
+</div>
+<div class="table-wrap" style="border:0;border-radius:0">
+<table style="min-width:520px">
+<thead>
+<tr>
+<th>EVENT</th>
+<th>RESOURCE</th>
+<th>STATUS</th>
+<th>TIME</th>
+</tr>
+</thead>
+<tbody id="recentActivity"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" id="view-models">
+<div class="page-head">
+<div>
+<h1 class="page-title">Model List</h1>
+</div>
+<div style="display:flex;gap:7px"><button class="btn" id="modelRefresh">↻ Refresh
+                                list</button><button class="btn green" id="loadModelTop">＋ Load model</button></div>
+</div>
+<div class="toolbar">
+<div class="search"><input id="modelSearch" placeholder="Search models, providers, capabilities…"/></div><select class="select" id="modelProviderFilter">
+<option value="all">All providers</option>
+</select><select class="select" id="modelStatusFilter">
+<option value="all">All states</option>
+<option value="enabled">Enabled</option>
+<option value="disabled">Disabled</option>
+</select><span class="tag" id="modelCount">Loading…</span>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Model catalogue</div>
+
+</div><span class="tag" id="modelCountBadge">Loading…</span>
+</div>
+<div class="model-grid" id="modelsGrid"></div>
+<div class="empty" id="modelsEmpty" style="display:none">
+<div class="empty-icon">⌕</div><strong>No models match</strong>
+<p>Change the search or provider filter.</p>
+</div>
+</div>
+</section>
+<section class="view" id="view-providers">
+<div class="page-head">
+<div>
+<h1 class="page-title">Providers</h1>
+</div>
+<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn" id="schemaBtn">View
+                                schema</button><button class="btn" id="syncAllBtn">↻ Sync all</button><button class="btn green" id="addProviderBtn">＋ Add provider</button></div>
+</div>
+<div class="toolbar">
+<div class="search"><input id="providerSearch" placeholder="Search providers…"/></div><select class="select" id="providerFilter">
+<option value="all">All providers</option>
+<option value="enabled">Enabled</option>
+<option value="disabled">Disabled</option>
+</select><span class="tag" id="providerCount">Loading…</span>
+</div>
+<div class="panel">
+<div class="table-wrap" style="border:0;border-radius:7px">
+<table>
+<thead>
+<tr>
+<th>PROVIDER</th>
+<th>KIND</th>
+<th>BASE URL</th>
+<th>MODELS</th>
+<th>STATUS</th>
+<th style="text-align:right">ACTIONS</th>
+</tr>
+</thead>
+<tbody id="providersTable"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" id="view-users"><div class="page-head"><div><h1 class="page-title">Users &amp; Keys</h1></div><button class="btn green" id="addUserBtn">＋ Create user</button></div><div class="panel"><div class="panel-head"><div class="panel-title">Issued users</div><button class="btn small" id="usersRefresh">↻ Refresh</button></div><div class="table-wrap" style="border:0"><table><thead><tr><th>USERNAME</th><th>EMAIL</th><th>ROLE</th><th>ENABLED</th><th>CREATED</th><th>LAST USED</th><th>ACTION</th></tr></thead><tbody id="usersTable"></tbody></table></div></div></section>
+<section class="view" id="view-chat">
+<div class="page-head">
+<div>
+<h1 class="page-title">Model Playground</h1>
+</div><span class="tag amber">LIVE REQUESTS WHEN SENT</span>
+</div>
+<div class="chat-layout">
+<div class="panel chat-side">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div class="panel-title">Test configuration</div><button class="btn small" id="chatHideConfig" title="Hide configuration">Hide</button></div>
+<div class="form-row" style="margin-bottom:12px"><label>MODEL</label><select class="field" id="chatModel"></select></div>
+<div class="form-row" style="margin-bottom:12px"><label>API BASE URL</label><input class="field mono" id="chatBase" value=""/></div>
+<div class="form-row" style="margin-bottom:12px"><label><input checked="" id="chatStream" type="checkbox"/> STREAM RESPONSE</label></div>
+<div class="form-row" style="margin-bottom:12px"><label>TEMPERATURE</label><input class="field" id="chatTemperature" max="2" min="0" step="0.1" type="number" value="0.7"/></div>
+<div class="form-row" style="margin-bottom:12px"><label>MAX TOKENS (LIMIT 8192)</label><input class="field" id="chatMaxTokens" max="8192" min="1" type="number" value="512"/>
+</div><button class="btn" id="chatClear" style="width:100%">Clear conversation</button>
+</div>
+<div class="panel" style="display:flex;flex-direction:column;min-width:0">
+<div class="panel-head">
+<div>
+<div class="panel-title">Conversation</div>
+
+<div id="chatMeta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+</div><button class="btn small" id="chatExport">Copy transcript</button>
+</div>
+<div class="chat-transcript" id="chatTranscript">
+<div class="chat-empty"><strong>Ready to test a model</strong>Select a model, enter a
+                                    prompt, and send it. The response will appear here.</div>
+</div>
+<div class="chat-compose"><textarea class="field" id="chatPrompt" placeholder="Message the selected model… (Ctrl/⌘ + Enter to send)" rows="2"></textarea><button class="btn green" id="chatSend">Send</button></div>
+</div>
+</div>
+</section>
+<section class="view" id="view-runtime">
+<div class="page-head">
+<div>
+<h1 class="page-title">Runtime</h1>
+</div>
+<div style="display:flex;gap:7px"><button class="btn" id="runtimeRefresh">↻ Refresh runtime</button><button class="btn" data-go="models">Manage models</button></div>
+</div>
+<div class="grid stats">
+<div class="panel stat">
+<div class="stat-label">Loaded models</div>
+<div class="stat-value" id="loadedCount">—</div>
+<div class="stat-note">From GET /admin/runtime</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Runtime state</div>
+<div class="stat-value" style="font-size:16px;margin-top:12px"><span class="tag" id="runtimeState">—</span></div>
+<div class="stat-note">No live runtime query</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Last runtime read</div>
+<div class="stat-value" id="runtimeLastRead" style="font-size:15px">—</div>
+<div class="stat-note">GET /admin/runtime</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Logs directory</div>
+<div class="stat-value mono" id="runtimeLogDir" style="font-size:10px;line-height:1.5;margin-top:9px;word-break:break-all">—</div>
+<div class="stat-note">access · gateway · llama-server · llama-model</div>
+</div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Loaded model state</div>
+
+</div>
+</div>
+<div class="table-wrap" style="border:0">
+<table>
+<thead>
+<tr>
+<th>MODEL</th>
+<th>PROVIDER</th>
+<th>RUNTIME STATE</th>
+<th style="text-align:right">ACTION</th>
+</tr>
+</thead>
+<tbody id="runtimeTable"></tbody>
+</table>
+</div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Per-model performance</div>
+
+</div>
+<select class="select" id="modelStatsWindow" style="min-width:130px">
+<option value="3600000">Last hour</option>
+<option value="86400000">Last 24h</option>
+<option value="604800000">Last 7 days</option>
+</select>
+</div>
+<div class="table-wrap" style="border:0">
+<table>
+<thead>
+<tr>
+<th>MODEL</th>
+<th>REQUESTS</th>
+<th>ERRORS</th>
+<th>AVG</th>
+<th>MAX</th>
+<th>TOKENS</th>
+<th>LAST REQUEST</th>
+<th style="text-align:right">ACTION</th>
+</tr>
+</thead>
+<tbody id="modelStatsTable"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" id="view-memory">
+<div class="page-head">
+<div>
+<h1 class="page-title">Project memory</h1>
+</div>
+<div style="display:flex;gap:7px;flex-wrap:wrap">
+<input class="field mono" id="memoryProject" placeholder="project slug" style="min-width:180px"/>
+<button class="btn green" id="memoryRefresh">Load</button>
+</div>
+</div>
+<div class="grid stats">
+<div class="panel stat">
+<div class="stat-label">Project</div>
+<div class="stat-value" style="font-size:18px;margin-top:10px"><span class="tag" id="memoryMode">-</span></div>
+<div class="stat-note" id="memoryModeNote">GET /api/memory?project=&lt;slug&gt;</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Current session</div>
+<div class="stat-value" id="memoryEntries">-</div>
+<div class="stat-note" id="memoryBytes">-</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Total sessions</div>
+<div class="stat-value" id="memoryHits">-</div>
+<div class="stat-note" id="memoryHitRate">last accessed -</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Archived</div>
+<div class="stat-value" id="memoryDbSize">-</div>
+<div class="stat-note" id="memoryWalSize">sessions</div>
+</div>
+</div>
+<div class="panel" style="margin-top:16px">
+<div class="panel-head"><div><div class="panel-title">Recent context</div></div></div>
+<div class="table-wrap" style="border:0">
+<table>
+<thead><tr><th>AGE</th><th>SESSION</th><th>SUMMARY</th><th>TAGS</th></tr></thead>
+<tbody id="memoryEntriesTable"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" id="view-metrics">
+<div class="page-head">
+<div>
+<h1 class="page-title">Usage &amp; Metrics</h1>
+</div><button class="btn" id="metricsRefresh">↻ Refresh metrics</button>
+</div>
+<div class="grid stats">
+<div class="panel stat">
+<div class="stat-label">Total requests</div>
+<div class="stat-value" id="statTotalRequests">—</div>
+<div class="stat-note" id="statWindowNote">Window: last hour</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Provider-reported tokens</div>
+<div class="stat-value" id="statTokens">—</div>
+<div class="stat-note" id="tokenMetricNote">Estimated and legacy-unknown token counts are excluded.</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Error rate</div>
+<div class="stat-value" id="statErrorRate">—</div>
+<div class="stat-note">4xx/5xx share</div>
+</div>
+<div class="panel stat">
+<div class="stat-label">Average latency</div>
+<div class="stat-value" id="statAvgLatency">—</div>
+<div class="stat-note">Completed requests</div>
+</div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Request volume</div>
+
+</div><select class="select">
+<option>Last 24 hours</option>
+<option>Last 7 days</option>
+<option>Last 30 days</option>
+</select>
+</div>
+<div class="panel-body">
+<div id="chartBars" style="height:170px;display:flex;align-items:end;gap:8px;padding:10px 4px 22px;border-bottom:1px solid #2b3034"></div>
+<div style="display:flex;justify-content:space-between;color:#66727a;font-size:9px;padding-top:8px">
+<span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span>
+</div>
+</div>
+</div>
+</section>
+<section class="view" id="view-logs">
+<div class="page-head">
+<div>
+<h1 class="page-title">Logs</h1>
+</div><button class="btn" id="logsRefresh">↻ Refresh</button>
+</div>
+<div class="toolbar">
+<div class="search"><input id="logSearch" placeholder="Search request, model, route, user ID…"/></div><select class="select" id="logProviderFilter"><option value="">All providers</option></select><select class="select" id="logStatusFilter"><option value="">All results</option><option value="success">Successful</option><option value="error">Failed</option></select><input class="field mono" id="logUserFilter" placeholder="User ID" style="max-width:180px"/>
+</div>
+<div class="panel">
+<div class="table-wrap" style="border:0">
+<table>
+<thead>
+<tr>
+<th>TIME</th>
+<th>REQUEST ID</th>
+<th>MODEL</th>
+<th>ROUTE</th>
+<th>LATENCY</th>
+<th>STATUS</th>
+<th>ACTION</th>
+</tr>
+</thead>
+<tbody id="logsTable"></tbody>
+</table>
+</div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Server log files</div>
+
+
+</div>
+<div style="display:flex;gap:7px;align-items:center">
+<select class="select" id="logFile" style="min-width:190px">
+<option value="access">access.jsonl</option>
+<option value="gateway">gateway.jsonl</option>
+</select>
+<button class="btn small" id="logFileRefresh">↻ Tail</button>
+</div>
+</div>
+<div class="table-wrap" style="border:0;max-height:420px;overflow:auto">
+<table>
+<thead>
+<tr>
+<th style="width:88px">LINE</th>
+<th>CONTENT</th>
+</tr>
+</thead>
+<tbody id="fileLogTable"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" id="view-sessions">
+<div class="page-head">
+<div>
+<h1 class="page-title">Admin Sessions</h1>
+</div><button class="btn" id="sessionsRefresh">↻ Refresh</button>
+</div>
+<div class="toolbar"><div class="search"><input id="sessionSearch" placeholder="Search user ID or session ID…"/></div><input class="field mono" id="sessionUserFilter" placeholder="User ID" style="max-width:200px"/></div>
+<div class="panel">
+<div class="table-wrap" style="border:0">
+<table>
+<thead>
+<tr>
+<th>SESSION ID</th><th>USER ID</th><th>REQUESTS</th>
+<th>REMOTE ADDRESS</th>
+<th>USER AGENT</th>
+<th>OPENED</th>
+<th>STATUS</th>
+</tr>
+</thead>
+<tbody id="sessionsTable"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" id="view-activity">
+<div class="page-head">
+<div>
+<h1 class="page-title">Activity</h1>
+</div><button class="btn" id="activityRefresh">↻ Refresh</button>
+</div>
+<div class="panel">
+<div class="table-wrap" style="border:0">
+<table>
+<thead>
+<tr>
+<th>EVENT</th>
+<th>RESOURCE</th>
+<th>DETAIL</th>
+<th>TIME</th>
+<th>RESULT</th>
+</tr>
+</thead>
+<tbody id="activityTable"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="view" id="view-console">
+<div class="page-head">
+<div>
+<h1 class="page-title">API Console</h1>
+</div><span class="tag green">LIVE</span>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div class="panel-title">Request builder</div>
+</div>
+<div class="panel-body">
+<div class="form-grid">
+<div class="form-row"><label>HTTP METHOD</label><select class="field" id="apiMethod"></select></div>
+<div class="form-row"><label>API PATH (LIVE ROUTES)</label><select class="field mono" id="apiPath"></select></div><div class="form-row"><label>MODEL</label><select class="field mono" id="apiModel"></select></div>
+<div class="form-row full"><div class="sub" id="apiRouteHelp">Loading API routes…</div></div>
+<div class="form-row full"><label>JSON BODY</label><textarea class="field mono" id="apiBody" placeholder='{"id":"ollama-local","kind":"ollama","base_url":"http://127.0.0.1:11434"}'></textarea>
+</div>
+<div class="form-row full" style="display:flex;gap:7px"><button class="btn green" id="apiSend">Run request</button><button class="btn" id="apiClear">Clear</button></div>
+</div>
+<div style="margin-top:13px">
+<div class="panel-title" style="margin-bottom:7px">Response</div>
+<div id="apiMeta" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+<pre class="mono" id="apiOutput" style="margin:0;padding:12px;background:#111517;border:1px solid #2c3236;border-radius:6px;color:#a8e8bc;white-space:pre-wrap;overflow-wrap:anywhere">No request executed.</pre>
+</div>
+</div>
+</div>
+</section>
+<section class="view" id="view-transport">
+<div class="page-head"><div><h1 class="page-title">Client transports</h1></div><span class="tag green" id="transportBase"></span></div>
+<div class="panel"><div class="panel-head"><div class="panel-title">Choose a client</div></div><div class="panel-body">
+<div class="form-grid"><div class="form-row"><label>LANGUAGE / TRANSPORT</label><select class="field" id="transportChoice"><option value="curl">cURL · TCP</option><option value="python">Python · TCP</option><option value="php">PHP · TCP</option><option value="typescript">TypeScript · TCP</option><option value="uds-curl">cURL · Unix socket</option><option value="uds-python">Python · Unix socket</option><option value="uds-php">PHP · Unix socket</option><option value="uds-typescript">TypeScript · Unix socket</option></select></div><div class="form-row"><label>MODEL</label><select class="field mono" id="transportModel"></select></div><div class="form-row"><label>GATEWAY UNIX SOCKET</label><input class="field mono" id="transportSocket" value="/tmp/gateway.sock"/></div></div>
+<pre class="mono" id="transportCode" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111517;border:1px solid #30363a;padding:14px;border-radius:6px"></pre><button class="btn" id="transportCopy">Copy example</button>
+</div></div>
+<div class="panel" style="margin-top:14px"><div class="panel-head"><div class="panel-title">Register an outbound UDS provider</div></div><div class="panel-body"><pre class="mono" id="transportUdsAdmin" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111517;border:1px solid #30363a;padding:14px;border-radius:6px"># Register any UDS provider through the admin API (stored in SQLite)\ncurl -X POST __GATEWAY_BASE__/api/admin/providers -H 'content-type: application/json' -d '{"action":"save","id":"provider-example","name":"Provider Example","type":"openai","baseUrl":"http://localhost","socketPath":"/run/provider/provider.sock","enabled":true}'\ncurl -X POST __GATEWAY_BASE__/api/admin/providers -H 'content-type: application/json' -d '{"action":"sync","id":"provider-example"}'</pre></div></div>
+</section>
+<section class="view" id="view-mcp"><div class="page-head"><div><h1 class="page-title">MCP tools</h1></div><button class="btn" id="mcpRefresh">↻ Refresh</button></div><div class="grid stats"><div class="panel stat"><div class="stat-label">MCP status</div><div class="stat-value" id="mcpEnabled">—</div></div><div class="panel stat"><div class="stat-label">Tool calls</div><div class="stat-value" id="mcpCalls">—</div></div><div class="panel stat"><div class="stat-label">Failed calls</div><div class="stat-value" id="mcpFailed">—</div></div></div><div class="panel"><div class="panel-head"><div class="panel-title">MCP service</div><button class="btn green" id="mcpToggle">Enable / disable</button></div><div class="table-wrap" style="border:0"><table><thead><tr><th>TOOL</th><th>CALLS</th><th>FAILED</th><th>LAST CALL</th></tr></thead><tbody id="mcpTools"></tbody></table></div></div><div class="panel" style="margin-top:16px"><div class="panel-head"><div class="panel-title">Connected clients</div><a class="btn" href="/client" rel="noopener" target="_blank">Open /client ↗</a></div><div class="table-wrap" style="border:0"><table><thead><tr><th>CLIENT</th><th>SESSION</th><th>TRANSPORT</th><th>REQUESTS</th><th>TOOLS USED</th><th>LAST SEEN</th></tr></thead><tbody id="mcpClients"></tbody></table></div></div></section>
+<section class="view" id="view-settings">
+<div class="page-head">
+<div>
+<h1 class="page-title">Connection &amp; Auth</h1>
+</div><span class="tag amber" id="settingsStatus">CHECKING…</span>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div>
+<div class="panel-title">Gateway connection</div>
+
+</div>
+</div>
+<div class="panel-body">
+<div class="form-grid">
+<div class="form-row full"><label>BASE URL</label><input class="field mono" id="baseUrl" value=""/></div>
+<div class="form-row"><label>ADMIN TOKEN (OPTIONAL)</label><input autocomplete="off" class="field" id="adminToken" placeholder="Bearer token / x-admin-token" type="password"/></div>
+<div class="form-row"><label>AUTH HEADER</label><select class="field" id="authMode">
+<option>x-api-key</option>
+<option>Authorization: Bearer</option>
+<option>x-admin-token</option>
+<option>No auth (local dev only)</option>
+</select></div>
+<div class="form-row full"><label>REQUEST TIMEOUT (MS)</label><input class="field" id="timeout" type="number" value="8000"/></div>
+<div class="form-row full" style="display:flex;gap:7px"><button class="btn green" id="saveSettings">Save settings</button><button class="btn" id="resetSettings">Reset</button><button class="btn" id="testConnection">Test
+                                        connection</button></div>
+</div>
+</div>
+</div>
+<div class="panel" style="margin-top:14px"><div class="panel-head"><div><div class="panel-title">Admin API authentication</div></div></div><div class="panel-body"><div class="form-grid"><div class="form-row"><label>AUTH REQUIRED</label><select class="field" id="adminAuthEnabled"><option value="false">False · open</option><option value="true">True · key required</option></select></div><div class="form-row"><label>REGISTERED ADMIN KEY</label><select class="field" id="adminKeySelect"><option value="">Select key / use token below</option></select></div><div class="form-row full"><label>ADD / IMPORT ADMIN KEY (SECRET SHOWN ONCE)</label><div style="display:flex;gap:7px"><input class="field" id="adminKeyName" placeholder="Key label"/><input class="field" id="adminKeyImport" placeholder="Paste existing key or leave blank to generate" type="password"/><button class="btn" id="adminKeyCreate">Add key</button></div></div><div class="form-row full"><div class="sub" id="adminKeyList">Loading keys…</div></div><div class="form-row full"><button class="btn green" id="saveAdminAuth">Save authentication mode</button></div></div></div></div>
+</section></main></div>
+
+<section class="view" id="view-services"><div class="page-head"><div><h1 class="page-title">Service Mapping</h1></div><button class="btn small" onclick="loadAyServices()">Refresh</button></div><div id="ayServicesBox"></div></section>
+<section class="view" id="view-agents"><div class="page-head"><div><h1 class="page-title">Agents</h1></div><button class="btn small" onclick="loadAyAgents()">Refresh</button></div><div class="panel"><div class="panel-body" id="ayAgentsBox"></div></div></section>
+<section class="view" id="view-connectors"><div class="page-head"><div><h1 class="page-title">Connectors</h1></div><button class="btn small" onclick="loadAyConnectors()">Refresh</button></div><div id="ayConnectorsBox"></div></section>
+<section class="view" id="view-conversations"><div class="page-head"><div><h1 class="page-title">Sessions &amp; Conversations</h1></div><button class="btn small" onclick="loadAyConversations()">Refresh</button></div><div id="ayConversationsBox"></div></section>
+
+</div>
+
+<div aria-modal="true" class="modal-backdrop" id="modalBackdrop" role="dialog">
+<div class="modal">
+<div class="modal-head">
+<div class="modal-title" id="modalTitle">Details</div><button aria-label="Close" class="top-icon" id="modalClose">×</button>
+</div>
+<div class="modal-body" id="modalBody"></div>
+<div class="modal-foot" id="modalFoot"><button class="btn" id="modalCancel">Close</button></div>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+        const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => t.classList.remove('show'), 2600) }
+        function rel(iso) { if (!iso) return '—'; const d = (Date.now() - new Date(iso).getTime()) / 1000; if (!isFinite(d)) return '—'; if (d < 60) return Math.max(0, Math.round(d)) + 's ago'; if (d < 3600) return Math.round(d / 60) + 'm ago'; if (d < 86400) return Math.round(d / 3600) + 'h ago'; return Math.round(d / 86400) + 'd ago' }
+        const clock = iso => iso ? new Date(iso).toLocaleTimeString([], { hour12: false }) : '—';
+        const ms = v => v === null || v === undefined ? '—' : (v < 1000 ? Math.round(v) + ' ms' : (v / 1000).toFixed(2) + ' s');
+        const num = v => Number(v || 0).toLocaleString();
+        const fmtBytes = v => { const n = Number(v || 0); if (!isFinite(n) || n <= 0) return '0 B'; const units = ['B', 'KB', 'MB', 'GB']; let i = 0, x = n; while (x >= 1024 && i < units.length - 1) { x /= 1024; i += 1 } return x.toFixed(i ? 1 : 0) + ' ' + units[i] };
+        const ctxLabel = n => !n ? '—' : (n >= 1024 ? Math.round(n / 1024) + 'K' : String(n));
+        function metaChips(target, chips) {
+            const el = typeof target === 'string' ? $(target) : target;
+            if (!el) return;
+            el.innerHTML = chips.filter(Boolean).map(c => `<span class="tag ${c.tone || ''}">${esc(c.label)}</span>`).join('');
+        }
+
+        // ---------------------------------------------------------------- state ---
+        // Everything below is filled from the live admin API. Nothing on this page
+        // is a sample: an empty array means the gateway returned nothing.
+        const state = {
+            base: localStorage.getItem('zg.base') || location.origin,
+            token: sessionStorage.getItem('zg.token') || '',
+            authMode: localStorage.getItem('zg.auth') || 'x-api-key',
+            timeout: Number(localStorage.getItem('zg.timeout')) || 15000,
+            ws: null, wsRetry: 0, pingTimer: null, reconnectTimer: null,
+            connected: false, lastUpdate: null, metrics: null, system: null, mcp: null, memory: null,
+            modelStatsWindow: Number(localStorage.getItem('zg.statsWindow')) || 3600000,
+            logTail: null, logName: localStorage.getItem('zg.logFile') || 'access'
+        };
+        let models = [], providers = [], requests = [], sessions = [], runtime = [], modelStats = [], loaded = new Set();
+        let apiRouteDocs = [];
+
+        async function loadApiRoutes() {
+            const body = await api('/');
+            apiRouteDocs = ((body && body.endpoints) || []).map(e => {
+                const s = String(e).replace(/ \(admin only\)$/, '');
+                const sp = s.indexOf(' ');
+                return sp > 0 ? {method: s.slice(0, sp), path: s.slice(sp + 1)} : {method: 'GET', path: s};
+            });
+            const methods = [...new Set(apiRouteDocs.map(r => r.method))].sort((a, b) => ['GET', 'POST', 'PATCH', 'DELETE'].indexOf(a) - ['GET', 'POST', 'PATCH', 'DELETE'].indexOf(b));
+            $('#apiMethod').innerHTML = methods.map(m => `<option>${esc(m)}</option>`).join('');
+            renderApiPaths(); renderApiModels(); applyRouteBody();
+        }
+        function renderApiModels() { const sel=$('#apiModel'), old=sel.value; sel.innerHTML=models.map(m=>`<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('')||'<option value="">No models</option>'; if(models.some(m=>m.id===old))sel.value=old }
+        function renderApiPaths() {
+            const method=$('#apiMethod').value, matching=apiRouteDocs.filter(r=>r.method===method);
+            const paths=matching.flatMap(r=>{if(!r.path.includes(':id'))return[r];if(r.path.startsWith('/api/admin/providers/'))return providers.map(p=>({...r,path:r.path.replace(':id',encodeURIComponent(p.id))}));if(r.path.startsWith('/api/admin/users/'))return users.map(u=>({...r,path:r.path.replace(':id',encodeURIComponent(u.id))}));return[r]});
+            const select=$('#apiPath'), old=select.value; select.innerHTML=paths.map(r=>`<option value="${esc(r.path)}">${esc(r.path)}</option>`).join(''); if(paths.some(r=>r.path===old))select.value=old; else if(paths.length)select.value=paths[0].path;
+            const selected=paths.find(r=>r.path===select.value); $('#apiRouteHelp').textContent=selected?selected.purpose+(selected.body?' · JSON body required':''):'No route for this method.';
+        }
+        function applyRouteBody() {
+            const path=$('#apiPath').value, selectedModel=$('#apiModel').value||'provider/model', embeddingModel=(models.find(m=>m.caps.includes('embeddings'))||{}).id||selectedModel;
+            const samples = {
+            '/v1/chat/completions': {model: selectedModel, messages: [{role: 'user', content: 'Say ready.'}], max_tokens: 256},
+            '/v1/embeddings': {model: embeddingModel, input: 'Text to embed'},
+            '/v1/audio/transcriptions': {model: 'audio-model'},
+            '/api/auth/register': {name: 'new-user', credential: '...'},
+            '/api/auth/verify': {api_key: 'zc_...'},
+            '/api/admin/users': {name: 'api-user', role: 'user'},
+            '/api/admin/providers': {action: 'save', id: 'provider-example', type: 'openai', baseUrl: 'https://api.example.com/v1'},
+            '/api/admin/models': {provider: 'custom_1', name: 'model-name', enabled: true},
+            '/api/connectors/messenger/call': {userId: 'u_1', action: 'send_message', params: {to: 'PAGE_ID', text: 'Hello'}},
+            '/api/admin/services/audio/models': {provider: 'custom_1', model: 'model-name'}
+        };
+            let sample=['POST','PATCH'].includes($('#apiMethod').value)?(samples[path]||(path.includes('/api/admin/providers/')?{notes:'Updated via API Console'}:null)):null;
+            $('#apiBody').value=sample?JSON.stringify(sample,null,2):'';
+        }
+        $('#apiMethod').onchange=()=>{renderApiPaths();applyRouteBody()};
+        $('#apiPath').onchange=()=>{applyRouteBody()};
+        $('#apiModel').onchange=()=>applyRouteBody();
+        const transportSamples = {
+            curl: b => `# OpenAI-compatible model list\ncurl -fsS ${b}/v1/models\n\n# Non-streaming chat\ncurl -fsS ${b}/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Say ready."}],"max_tokens":32}'\n\n# Streaming chat\ncurl -N ${b}/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Count to three."}],"stream":true}'\n\n# Tool call request\ncurl -fsS ${b}/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"What is 2+2?"}],"tools":[{"type":"function","function":{"name":"calculator","description":"Calculate arithmetic","parameters":{"type":"object","properties":{"expression":{"type":"string"}},"required":["expression"]}}}],"tool_choice":"auto"}'`,
+            python: b => `from openai import OpenAI\nclient = OpenAI(base_url="${b}/v1", api_key="local")\n\n# Non-streaming\nr = client.chat.completions.create(model="your-model", messages=[{"role":"user","content":"Say ready."}], max_tokens=32)\nprint(r.choices[0].message.content)\n\n# Streaming\nfor part in client.chat.completions.create(model="your-model", messages=[{"role":"user","content":"Count to three."}], stream=True):\n    print(part.choices[0].delta.content or "", end="", flush=True)\n\n# Tool calling\nr = client.chat.completions.create(model="your-model", messages=[{"role":"user","content":"What is 2+2?"}], tools=[{"type":"function","function":{"name":"calculator","description":"Calculate arithmetic","parameters":{"type":"object","properties":{"expression":{"type":"string"}},"required":["expression"]}}}], tool_choice="auto")\nprint(r.choices[0].message.tool_calls)`,
+            php: b => `<?php\n$base = '${b}/v1/chat/completions';\n$payload = ['model'=>'your-model','messages'=>[['role'=>'user','content'=>'Say ready.']],'max_tokens'=>256];\n$ch = curl_init($base);\ncurl_setopt_array($ch, [CURLOPT_POST=>true, CURLOPT_RETURNTRANSFER=>true, CURLOPT_HTTPHEADER=>['Content-Type: application/json'], CURLOPT_POSTFIELDS=>json_encode($payload)]);\n$response = curl_exec($ch);\nif ($response === false) throw new RuntimeException(curl_error($ch));\necho json_decode($response, true)['choices'][0]['message']['content'];\ncurl_close($ch);\n?>`,
+            typescript: b => `// Vercel AI SDK\nimport { generateText, streamText } from 'ai';\nimport { createOpenAICompatible } from '@ai-sdk/openai-compatible';\n\nconst gateway = createOpenAICompatible({name:'zombie-gateway',baseURL:'${b}/v1',apiKey:'local'});\nconst result = await generateText({model:gateway('your-model'),prompt:'Say ready.'});\nconsole.log(result.text);\n\nconst streamed = streamText({model:gateway('your-model'),prompt:'Count to three.'});\nfor await (const part of streamed.textStream) process.stdout.write(part);\n\n// For function tools, use the AI SDK tools option; provider tool support is model-dependent.`,
+            'uds-curl': s => `# Model list\ncurl --unix-socket '${s}' http://localhost/v1/models\n\n# Non-streaming\ncurl --unix-socket '${s}' http://localhost/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Say ready."}],"max_tokens":32}'\n\n# Streaming\ncurl -N --unix-socket '${s}' http://localhost/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"Count to three."}],"stream":true}'\n\n# Tool call\ncurl --unix-socket '${s}' http://localhost/v1/chat/completions -H 'content-type: application/json' -d '{"model":"your-model","messages":[{"role":"user","content":"What is 2+2?"}],"tools":[{"type":"function","function":{"name":"calculator","parameters":{"type":"object","properties":{"expression":{"type":"string"}},"required":["expression"]}}}],"tool_choice":"auto"}'`,
+            'uds-python': s => `import httpx\nfrom openai import OpenAI\n\nhttp = httpx.Client(transport=httpx.HTTPTransport(uds='${s}'))\nclient = OpenAI(base_url='http://localhost/v1', api_key='local', http_client=http)\nprint(client.chat.completions.create(model='your-model', messages=[{'role':'user','content':'Say ready.'}], max_tokens=32).choices[0].message.content)\n# Set stream=True to iterate an SSE response.`,
+            'uds-php': s => `<?php\n$ch = curl_init('http://localhost/v1/chat/completions');\ncurl_setopt_array($ch, [CURLOPT_UNIX_SOCKET_PATH=>'${s}', CURLOPT_POST=>true, CURLOPT_RETURNTRANSFER=>true, CURLOPT_HTTPHEADER=>['Content-Type: application/json'], CURLOPT_POSTFIELDS=>json_encode(['model'=>'your-model','messages'=>[['role'=>'user','content'=>'Say ready.']],'max_tokens'=>256])]);\necho curl_exec($ch); curl_close($ch);\n?>`,
+            'uds-typescript': s => `import OpenAI from 'openai';\nimport { Agent, setGlobalDispatcher } from 'undici';\n\n// Node's standard fetch/OpenAI SDK does not support UDS directly. Use curl or a UDS-capable HTTP client; this gateway listener is ${s}.\n// For TypeScript, call the TCP listener or use a library that provides an undici UnixSocket dispatcher.\nconst client = new OpenAI({baseURL:'${state.base}/v1',apiKey:'local'}); // TCP fallback\nconsole.log(await client.models.list());`
+        };
+        function renderTransportExample() {
+            const key = $('#transportChoice').value;
+            const isUds = key.startsWith('uds-');
+            const target = isUds ? ($('#transportSocket').value.trim() || '/tmp/gateway.sock') : state.base.replace(/\/$/, '');
+            const transportSelect=$('#transportModel'),previous=transportSelect.value; transportSelect.innerHTML=models.filter(m=>m.enabled&&m.providerEnabled).map(m=>`<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('')||'<option value="">No enabled models</option>'; if(models.some(m=>m.id===previous&&m.enabled&&m.providerEnabled))transportSelect.value=previous; const model=transportSelect.value||(models.find(m=>m.enabled&&m.providerEnabled)||{}).id||'provider/model';
+            $('#transportBase').textContent = (isUds ? 'UDS · local socket' : target) + ' · model ' + model;
+            $('#transportCode').textContent = transportSamples[key](target).replaceAll('your-model', model);
+            const udsDocs = $('#transportUdsAdmin');
+            if (!udsDocs.dataset.template) udsDocs.dataset.template = udsDocs.textContent;
+            udsDocs.textContent = udsDocs.dataset.template.replace(/__GATEWAY_BASE__/g, state.base.replace(/\/$/, ''));
+        }
+        $('#transportChoice').onchange = renderTransportExample;
+        $('#transportModel').onchange = renderTransportExample;
+        $('#transportSocket').oninput = renderTransportExample;
+        $('#transportCopy').onclick = () => navigator.clipboard?.writeText($('#transportCode').textContent).then(() => toast('Example copied')).catch(() => toast('Clipboard unavailable'));
+
+        function authHeaders() {
+            const h = { accept: 'application/json' };
+            if (!state.token) return h;
+            if (state.authMode === 'x-admin-token') h['x-admin-token'] = state.token;
+            else if (state.authMode === 'x-api-key') h['x-api-key'] = state.token;
+            else h.Authorization = 'Bearer ' + state.token;
+            return h;
+        }
+
+        async function api(path, options = {}) {
+            const url = /^https?:\/\//i.test(path) ? path : state.base.replace(/\/$/, '') + path;
+            const headers = { ...authHeaders(), ...(options.headers || {}) };
+            if (options.body && !headers['content-type']) headers['content-type'] = 'application/json';
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), state.timeout);
+            try {
+                const response = await fetch(url, { ...options, headers, signal: controller.signal });
+                const text = await response.text();
+                let body = null;
+                try { body = text ? JSON.parse(text) : null } catch { body = { raw: text } }
+                if (!response.ok) {
+                    const message = (body && body.error && body.error.message) || ('HTTP ' + response.status);
+                    const error = new Error(message);
+                    error.status = response.status;
+                    error.body = body;
+                    throw error;
+                }
+                return body;
+            } finally { clearTimeout(timer) }
+        }
+
+        // ------------------------------------------------------------- loaders ---
+        async function loadSystem() { const body = await api('/api/system'); state.system = (body && body.system) || {}; renderDashboard() }
+
+        async function loadProviders() {
+            const body = await api('/api/admin/providers');
+            providers = (body.providers || []).map(p => ({ id: p.id, name: p.name, kind: p.type, type: p.type, url: p.baseUrl || '', baseUrl: p.baseUrl || '', socket: p.socketPath || '', socketPath: p.socketPath || '', count: (p.models || []).length, models: p.models || [], enabled: !!p.enabled, transport: p.socketPath ? 'uds' : 'http', notes: '', source: p.source || 'db', authenticated: !!p.hasKey, apiKeyEnv: '', lastError: '', defaultContextLength: null, timeout: 0, providerEnabled: !!p.enabled }));
+            renderProviders(); renderDashboard();
+        }
+
+        async function loadModels() {
+            const body = await api('/api/admin/models');
+            models = (body.models || []).map(r => ({ id: r.provider + '::' + r.name, providerId: r.provider, provider: r.provider, kind: r.provider, name: r.name, upstream: r.name, caps: [], context: '', contextLength: 0, contextSource: '', enabled: !!r.enabled, usage: {}, firstSeen: null, lastSeen: null, family: '', quant: '', size: 0, source: 'db', providerEnabled: true }));
+            loaded = new Set(models.filter(m => m.enabled).map(m => m.id));
+            renderModels(); renderRuntime(); renderDashboard();
+        }
+
+        async function loadRuntime() {
+            loaded = new Set(models.filter(m => m.enabled).map(m => m.id));
+            runtime = [];
+            renderRuntime(); renderModels(); renderDashboard();
+        }
+
+        const MEMORY_PROJECT_KEY = 'zg.memoryProject';
+        function memoryProjectSlug() {
+            const el = $('#memoryProject');
+            const saved = String((el && el.value) || '').trim() || localStorage.getItem(MEMORY_PROJECT_KEY) || '';
+            if (saved) localStorage.setItem(MEMORY_PROJECT_KEY, saved);
+            return saved;
+        }
+        async function loadMemory() {
+            const slug = memoryProjectSlug();
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            const mode = $('#memoryMode');
+            if (mode) { mode.textContent = slug || 'no project'; mode.className = 'tag ' + (slug ? 'green' : 'red'); }
+            if (!slug) {
+                set('memoryModeNote', 'Enter a project slug and press Load');
+                set('memoryEntries', '-'); set('memoryBytes', '-');
+                set('memoryHits', '-'); set('memoryHitRate', 'last accessed -');
+                set('memoryDbSize', '-'); set('memoryWalSize', 'sessions');
+                $('#memoryEntriesTable').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#7b878e">No project selected.</td></tr>';
+                return;
+            }
+            const out = await api('/api/memory?project=' + encodeURIComponent(slug));
+            const st = (out && out.state) || {};
+            const session = st.current_session || {};
+            const index = st.session_index || {};
+            const recent = Array.isArray(st.recent_context) ? st.recent_context.slice().reverse() : [];
+            set('memoryModeNote', 'GET /api/memory?project=' + slug);
+            set('memoryEntries', session.id ? String(session.message_count || 0) + ' msgs' : 'no session');
+            set('memoryBytes', session.id ? 'session ' + String(session.id).slice(0, 10) : 'started -');
+            set('memoryHits', String(index.total_sessions || 0));
+            set('memoryHitRate', 'last accessed ' + (index.last_accessed ? rel(index.last_accessed) : '-'));
+            set('memoryDbSize', String(index.total_archived || 0));
+            set('memoryWalSize', 'sessions archived');
+            $('#memoryEntriesTable').innerHTML = recent.length
+                ? recent.map(c => '<tr><td>' + esc(rel(c.timestamp)) + '</td><td class="mono" style="font-size:11px">' + esc(String(c.session_id || '').slice(0, 12)) + '</td><td>' + esc(c.summary || '-') + '</td><td>' + ((c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join(' ') || '-') + '</td></tr>').join('')
+                : '<tr><td colspan="4" style="text-align:center;color:#7b878e">No archived context for this project yet.</td></tr>';
+        }
+        $('#memoryRefresh').onclick = () => loadMemory().then(() => toast('Project memory loaded')).catch(e => toast('Memory failed: ' + e.message));
+        async function loadRequests() {
+            const body = await api('/api/admin/stats');
+            requests = (body.recentRequests || []).map(r => {
+                const st = /^\d+$/.test(String(r.status || '')) ? Number(r.status) : (r.status ? 0 : 200);
+                return { request_id: 'req-' + r.id, model_id: r.model || '', provider_id: r.provider || '', status: st, error_code: st === 0 ? String(r.status || '') : '', ts: r.at || '', duration_ms: r.ms || 0, stream: false, route: r.route || '', agent: r.agent || '', user_id: r.user_id || '' };
+            });
+            renderRequests(); renderActivity(); renderDashboard();
+        }
+
+        async function loadSessions() {
+            const body = await api('/api/sessions');
+            sessions = (body.sessions || []).map(s => ({ id: s.id, remote_addr: '', user_agent: s.editor || '', opened_at: s.created_at, closed_at: null, frames: s.messages || 0, last_sent_at: 0, client_id: s.client_id, model: s.model }));
+            renderSessions(); renderDashboard();
+        }
+
+        async function loadMetrics() {
+            const body = await api('/api/admin/stats');
+            const t = body.totals || {};
+            metrics = { totals: { calls: t.requests || 0, errors: t.errors || 0, prompt_tokens: t.tokensIn || 0, completion_tokens: t.tokensOut || 0, avg_ms: null, aborted: 0 }, window_ms: 3600000 };
+            renderMetrics();
+        }
+
+        async function loadModelStats() {
+            const body = await api('/api/admin/stats');
+            modelStats = (body.models || []).map(m => ({ id: m.model || '', model: m.model || '', calls: m.calls || 0, tokens: (m.tokens_in || 0) + (m.tokens_out || 0), errors: m.errors || 0 }));
+            renderModelStats(); renderDashboard();
+        }
+
+        async function loadLogFile() {
+            toast('Log file viewing is not available on this gateway — server logs live on the host, not behind the API.');
+        }
+
+        async function loadMcp() {
+            try {
+                const body = await api('/api/config/mcp');
+                state.mcp = { enabled: true, calls: 0, failed: 0, tools: (body.tools || []).map(t => ({tool_name: t, calls: 0, failed: 0, last_call: null})), sessions: (body.servers || []).map(s => ({client: {name: s.name || '', transport: s.transport || '', status: s.status || '', tools: s.tools || 0}, transport: s.transport || '', status: s.status || ''})) };
+            } catch (e) { state.mcp = {enabled: false, calls: 0, failed: 0, tools: [], sessions: []}; }
+            renderMcp();
+        }
+        function renderMcp() {
+            const data = state.mcp; if (!data) return;
+            $('#mcpEnabled').innerHTML = data.enabled ? '<span class="tag green"><span class="dot"></span> Enabled</span>' : '<span class="tag red">Disabled</span>';
+            $('#mcpCalls').textContent = num(data.calls);
+            $('#mcpFailed').textContent = num(data.failed);
+            $('#mcpTools').innerHTML = (data.tools || []).map(t => `<tr><td class="mono">${esc(t.tool_name)}</td><td class="mono">${num(t.calls)}</td><td class="mono">${num(t.failed)}</td><td>${t.last_call ? esc(new Date(t.last_call).toLocaleString()) : '<span class="muted">—</span>'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No tools registered</td></tr>';
+            const rows = data.sessions || [];
+            $('#mcpClients').innerHTML = rows.map(s => `<tr><td>${s.client ? esc(s.client.name) + '<div class="item-sub mono">' + esc(s.client.version || '') + '</div>' : '<span class="muted">anonymous</span>'}${s.implicit ? ' <span class="tag">implicit</span>' : ''}</td><td class="mono">${esc((s.id || '').slice(0, 8))}</td><td>${esc(s.transport)}<div class="item-sub mono">${esc(s.protocol)}</div></td><td class="mono">${num(s.requests)}</td><td>${(s.tools_used || []).map(u => `<span class="tag">${esc(u.name)} ×${u.calls}</span>`).join(' ') || '<span class="muted">—</span>'}</td><td>${esc(new Date(s.last_seen).toLocaleString())}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No client connected yet</td></tr>';
+        }
+        async function toggleMcp() {
+            toast('MCP enable/disable is not available on this gateway — servers are configured via EXTERNAL_MCP_CONFIG / EXTERNAL_MCP_URLS.');
+        }
+
+        async function refreshAll(silent = false) {
+            const jobs = [loadSystem, loadProviders, loadModels, loadRequests, loadSessions, loadMetrics, loadModelStats, loadMcp];
+            const results = await Promise.allSettled(jobs.map(fn => fn()));
+            const failed = results.filter(r => r.status === 'rejected');
+            state.lastUpdate = new Date();
+            $('#lastUpdate').textContent = state.lastUpdate.toLocaleTimeString();
+            if (failed.length === 0) {
+                setConnected(true);
+                if (!silent) toast('Loaded live data from ' + state.base);
+            } else {
+                setConnected(false);
+                const first = failed[0].reason;
+                if (!silent) toast('Load failed: ' + (first && first.message ? first.message : 'gateway unreachable'));
+            }
+            await loadRuntime().catch(() => { });
+            if ($('#view-logs') && $('#view-logs').classList.contains('active')) {
+                await loadLogFile().catch(() => { });
+            }
+        }
+
+        function setConnected(ok) {
+            state.connected = ok;
+            const pill = $('#headerStatus');
+            pill.style.color = ok ? '#8ff0b8' : '#f0b3b3';
+            pill.style.borderColor = ok ? '#245c3a' : '#5c2b2b';
+            pill.style.background = ok ? '#12281b' : '#2a1717';
+            pill.innerHTML = '<span class="dot"></span> ' + (ok ? 'Live · ' + state.base.replace(/^https?:\/\//, '') : 'Disconnected');
+            $('#dashMode').textContent = ok ? 'LIVE' : 'OFFLINE';
+            $('#dashMode').className = 'tag ' + (ok ? 'green' : 'red');
+            $('#settingsStatus').textContent = ok ? 'CONNECTED' : 'NOT CONNECTED';
+            $('#settingsStatus').className = 'tag ' + (ok ? 'green' : 'red');
+            $('#dashBase').textContent = state.base;
+            $('#dashApi').innerHTML = ok ? '<span class="tag green"><span class="dot"></span> Reachable</span>' : '<span class="tag red">Unreachable</span>';
+            $('#statGateway').innerHTML = ok
+                ? '<span class="tag green"><span class="dot"></span> Online</span>'
+                : '<span class="tag red"><span class="dot"></span> Offline</span>';
+            $('#statGatewayNote').textContent = ok ? (state.system ? 'uptime ' + Math.round((state.system.uptime_ms || 0) / 1000) + 's · v' + state.system.identity.version : 'Connected') : 'No response from ' + state.base;
+        }
+
+        // --------------------------------------------------------- websocket ---
+        // The socket is the only path that keeps metrics fresh without polling.
+        // Ping every 20s so an idle proxy cannot drop it; reconnect with backoff
+        // and never open a second socket while one is still CONNECTING/OPEN.
+        function wsUrl() {
+            const base = state.base.replace(/^http/, 'ws').replace(/\/$/, '');
+            const query = state.token ? '?token=' + encodeURIComponent(state.token) : '';
+            return base + '/api/events' + query;
+        }
+
+        function connectWs() {
+            const el = document.getElementById('dashWs');
+            if (el) el.textContent = 'live socket off · use Refresh';
+        }
+
+        function scheduleReconnect() {
+            if (state.reconnectTimer) return;
+            const delay = Math.min(15000, 1000 * Math.pow(2, state.wsRetry));
+            state.wsRetry = Math.min(state.wsRetry + 1, 5);
+            state.reconnectTimer = setTimeout(() => {
+                state.reconnectTimer = null;
+                if (!document.hidden) connectWs();
+            }, delay);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && (!state.ws || state.ws.readyState > 1)) {
+                state.wsRetry = 0;
+                connectWs();
+                refreshAll(true);
+            }
+        });
+
+        // ------------------------------------------------------------- render ---
+        function go(view) {
+            $$('.view').forEach(x => x.classList.toggle('active', x.id === 'view-' + view));
+            $$('.nav').forEach(x => x.classList.toggle('active', x.dataset.view === view || x.dataset.ayView === view));
+            $('#sidebar').classList.remove('open'); $('#main').scrollTop = 0;
+            if (view === 'models') renderModels();
+            if (view === 'providers') renderProviders();
+            if (view === 'users') loadUsers().catch(e => toast('Users failed: ' + e.message));
+            if (view === 'runtime') { renderRuntime(); loadModelStats().catch(() => { }); }
+            if (view === 'memory') loadMemory().catch(e => toast('Memory failed: ' + e.message));
+            if (view === 'logs') { renderLogs(); loadLogFile().catch(() => { }); }
+            if (view === 'sessions') renderSessions();
+            if (view === 'activity') renderActivity();
+            if (view === 'chat') populateChatModels();
+            if (view === 'metrics') renderMetrics();
+            if (view === 'dashboard') renderDashboard();
+            if (view === 'mcp') loadMcp().catch(e => toast('MCP failed: ' + e.message));
+        }
+        $$('[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+        $$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+        $('#mcpRefresh')?.addEventListener('click', () => loadMcp().then(() => toast('MCP refreshed')).catch(e => toast('MCP failed: ' + e.message)));
+        $('#mcpToggle')?.addEventListener('click', toggleMcp);
+
+        function renderModels() {
+            const q = ($('#modelSearch')?.value || '').toLowerCase(), pf = $('#modelProviderFilter')?.value || 'all', sf = $('#modelStatusFilter')?.value || 'all';
+            const list = models.filter(m => (m.id + ' ' + m.provider + ' ' + m.caps.join(' ')).toLowerCase().includes(q) && (pf === 'all' || m.providerId === pf) && (sf === 'all' || (sf === 'enabled' ? m.enabled : !m.enabled)));
+            $('#modelsGrid').innerHTML = list.map(m => { const usage=m.usage||{}; return `<article class="model-card"><div class="model-card-head"><div><div class="model-card-name">${esc(m.id)}</div><div class="model-card-meta">${esc(m.provider)} · ${esc(m.kind)}</div></div><span class="tag ${m.enabled && m.providerEnabled ? 'green' : 'red'}">${m.enabled && m.providerEnabled ? (loaded.has(m.id) ? 'Loaded' : 'Enabled') : 'Disabled'}</span></div><div class="model-card-tags">${m.caps.map(c => `<span class="tag">${esc(c)}</span>`).join(' ')}</div><div class="model-card-stats"><div class="model-card-stat"><span>Context window</span><strong>${esc(ctxLabel(m.contextLength))}</strong></div><div class="model-card-stat"><span>Total requests</span><strong>${num(usage.requests)}</strong></div><div class="model-card-stat"><span>Tokens used</span><strong>${num(usage.tokens)}</strong></div><div class="model-card-stat"><span>Provider ID</span><strong class="mono">${esc(m.providerId)}</strong></div></div><div class="model-card-actions"><button class="btn" data-model-detail="${esc(m.id)}">Inspect</button><button class="btn ${m.enabled?'danger':'softgreen'}" data-model-enabled="${esc(m.id)}">${m.enabled?'Turn off':'Turn on'}</button><button class="btn ${loaded.has(m.id) ? 'danger' : 'softgreen'}" data-model-toggle="${esc(m.id)}">${loaded.has(m.id) ? 'Unload' : 'Load'}</button><button class="btn" data-model-chat="${esc(m.id)}" ${m.enabled?'':'disabled'}>Test chat</button></div></article>` }).join('');
+            $('#modelCount').textContent = list.length + ' model' + (list.length === 1 ? '' : 's'); $('#modelCountBadge').textContent = list.length + ' shown'; $('#modelsEmpty').style.display = list.length ? 'none' : 'block';
+            const filter=$('#modelProviderFilter'), current=filter.value; filter.innerHTML='<option value="all">All providers</option>'+providers.map(p=>`<option value="${esc(p.id)}">${esc(p.id)}</option>`).join(''); if ([...filter.options].some(o=>o.value===current)) filter.value=current;
+            $$('[data-model-detail]').forEach(b=>b.onclick=()=>modelDetail(b.dataset.modelDetail)); $$('[data-model-toggle]').forEach(b=>b.onclick=()=>toggleModel(b.dataset.modelToggle)); $$('[data-model-enabled]').forEach(b=>b.onclick=()=>toggleCatalogModel(b.dataset.modelEnabled)); $$('[data-model-chat]').forEach(b=>b.onclick=()=>{go('chat');$('#chatModel').value=b.dataset.modelChat;$('#chatPrompt').focus()});
+        }
+
+        function modelDetail(id) {
+            const m=models.find(x=>x.id===id); if(!m)return; const u=m.usage||{};
+            openModal('Model details', `<div class="detail-grid"><div class="detail-cell" style="grid-column:span 2"><div class="k">MODEL ID</div><div class="v mono">${esc(m.id)}</div></div><div class="detail-cell"><div class="k">PROVIDER</div><div class="v">${esc(m.provider)}</div></div><div class="detail-cell"><div class="k">KIND</div><div class="v">${esc(m.kind)}</div></div><div class="detail-cell"><div class="k">CONTEXT WINDOW · ${esc(m.contextSource||'provider')}</div><div class="v">${esc(ctxLabel(m.contextLength))} tokens</div><div style="display:flex;gap:6px;margin-top:8px"><input class="field" id="modelContextEdit" type="number" min="1" placeholder="Tokens" value="${m.contextLength||''}"><button class="btn small" id="saveModelContext">Save</button></div></div><div class="detail-cell"><div class="k">MODEL STATUS</div><div class="v">${m.enabled?'Enabled':'Disabled'}</div><button class="btn small ${m.enabled?'danger':'softgreen'}" id="modelStatusToggle" style="margin-top:7px">${m.enabled?'Turn off':'Turn on'}</button></div><div class="detail-cell"><div class="k">RUNTIME</div><div class="v">${loaded.has(m.id)?'Loaded':'Not loaded'}</div></div><div class="detail-cell"><div class="k">PROVIDER STATUS</div><div class="v">${m.providerEnabled?'Enabled':'Disabled'}</div></div><div class="detail-cell" style="grid-column:span 2"><div class="k">UPSTREAM ID</div><div class="v mono">${esc(m.upstream)}</div></div><div class="detail-cell"><div class="k">FAMILY</div><div class="v">${esc(m.family||'—')}</div></div><div class="detail-cell"><div class="k">QUANT</div><div class="v">${esc(m.quant||'—')}</div></div><div class="detail-cell"><div class="k">SIZE</div><div class="v">${m.size?Math.round(m.size/1024/1024)+' MB':'—'}</div></div><div class="detail-cell"><div class="k">CAPABILITIES</div><div class="v">${esc(m.caps.join(', ')||'—')}</div></div><div class="detail-cell"><div class="k">SOURCE</div><div class="v">${esc(m.source||'—')}</div></div><div class="detail-cell"><div class="k">FIRST SEEN</div><div class="v">${esc(m.firstSeen||'—')}</div></div><div class="detail-cell"><div class="k">LAST SEEN</div><div class="v">${esc(rel(m.lastSeen))}</div></div><div class="detail-cell"><div class="k">TOTAL REQUESTS</div><div class="v">${num(u.requests)}</div></div><div class="detail-cell"><div class="k">SUCCESS / FAILED</div><div class="v">${num(u.successes)} / ${num(u.failures)}</div></div><div class="detail-cell"><div class="k">TOKENS USED</div><div class="v">${num(u.tokens)}</div></div></div>`, [{label:loaded.has(m.id)?'Unload model':'Load model',cls:loaded.has(m.id)?'danger':'green',fn:()=>{toggleModel(m.id);closeModal()}}]);
+            $('#saveModelContext').onclick = () => toast('Per-model context length is not settable on this gateway — context budgets are set via POST /api/config.');
+            $('#modelStatusToggle').onclick=async()=>{await toggleCatalogModel(id);closeModal()};
+        }
+
+        async function toggleCatalogModel(id) {
+            const m = models.find(x => x.id === id);
+            if (!m) return;
+            await api('/api/admin/models', {method:'POST', body: JSON.stringify({provider: m.providerId, name: m.name, enabled: !m.enabled})});
+            await loadModels();
+            toast(m.enabled ? 'Model disabled: ' + m.name : 'Model enabled: ' + m.name);
+        }
+
+        async function toggleModel(id, action) {
+            const m = models.find(x => x.id === id);
+            if (!m) return;
+            await api('/api/admin/models', {method:'POST', body: JSON.stringify({provider: m.providerId, name: m.name, enabled: !m.enabled})});
+            await loadModels();
+            toast(m.enabled ? 'Model disabled: ' + m.name : 'Model enabled: ' + m.name);
+        }
+
+        async function loadUsers() {
+            const body = await api('/api/admin/users');
+            users = (body.users || []).map(u => ({ id: u.id, username: u.name, name: u.name, role: u.role, enabled: u.enabled !== false, createdAt: u.createdAt, lastUsedAt: u.lastUsedAt, apiKeyPrefix: '' }));
+            renderUsers(); renderDashboard();
+        }
+        // The old gateway rendered this table inside loadUsers; our
+        // users have no quotas or expiry, so the table has its own
+        // renderer with our columns (name, role, enabled, created,
+        // last used). Disable is PUT {enabled:false}; DELETE removes
+        // the user, so it is not wired to this button.
+        function renderUsers() {
+            const rows = users.map(u => `<tr><td><div class="item-name">${esc(u.username)}</div></td><td>${esc(u.role)}</td><td>${u.enabled ? 'Enabled' : 'Disabled'}</td><td>${u.createdAt ? esc(new Date(u.createdAt).toLocaleString()) : '—'}</td><td>${u.lastUsedAt ? esc(new Date(u.lastUsedAt).toLocaleString()) : '—'}</td><td>${u.enabled ? `<button class="btn small danger" data-user-disable="${esc(u.id)}">Disable</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No API users yet</td></tr>';
+            $('#usersTable').innerHTML = rows;
+            $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userDisable), {method:'PUT', body: JSON.stringify({enabled:false})}); await loadUsers() } catch(e) { toast(e.message) } });
+        }
+        function userForm() { openModal('Create API user', `<div class="form-grid"><div class="form-row"><label>USERNAME</label><input class="field" id="ufName"></div><div class="form-row"><label>ROLE</label><select class="field" id="ufRole"><option value="admin">Admin</option><option value="user">User</option></select></div></div>`, [{label:'Create key',cls:'green',fn:async()=>{ const toIso=id=>$('#'+id).value?new Date($('#'+id).value).toISOString():null; const body={name:$('#ufName').value.trim(),role:$('#ufRole').value}; try { const created=await api('/api/admin/users',{method:'POST',body:JSON.stringify(body)}); closeModal(); openModal('Copy this API key now', `<p class="sub">This secret is displayed once. Store it securely before closing.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>${esc(created.apiKey)}</textarea><button class="btn small" id="copyUserKey">Copy key</button>`,[]); $('#copyUserKey').onclick=()=>navigator.clipboard.writeText(created.apiKey).then(()=>toast('API key copied')); await loadUsers() } catch(e) { toast('Create user failed: '+e.message) } }}]) }
+
+        function renderProviders() {
+            const q = ($('#providerSearch')?.value || '').toLowerCase();
+            const f = $('#providerFilter')?.value || 'all';
+            const list = providers.filter(p => (p.id + ' ' + p.kind + ' ' + p.url).toLowerCase().includes(q) && (f === 'all' || (f === 'enabled' ? p.enabled : !p.enabled)));
+            $('#providersTable').innerHTML = list.map(p => `<tr><td><div class="item-name">${esc(p.id)}</div><div class="item-sub mono">${esc(p.source || 'env')}${p.lastError ? ' · ' + esc(p.lastError) : ''}</div></td><td><span class="tag">${esc(p.kind)}</span></td><td class="mono" style="font-size:9px">${esc(p.url)}${p.socket ? '<br>' + esc(p.socket) : ''}</td><td>${p.count} model${p.count === 1 ? '' : 's'}</td><td>${p.enabled ? '<span class="tag green"><span class="dot"></span> Enabled</span>' : '<span class="tag red">Disabled</span>'}</td><td><div class="row-actions"><button class="btn small" data-provider-detail="${esc(p.id)}">View</button><button class="btn small" data-provider-edit="${esc(p.id)}">Edit</button><button class="btn small" data-provider-toggle="${esc(p.id)}">${p.enabled ? 'Disable' : 'Enable'}</button><button class="btn small" data-provider-sync="${esc(p.id)}">Sync</button>${p.source === 'admin' ? `<button class="btn small danger" data-provider-delete="${esc(p.id)}">Delete</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="6"><div class="empty">No providers match this filter.</div></td></tr>';
+            $('#providerCount').textContent = list.length + ' provider' + (list.length === 1 ? '' : 's');
+            $$('[data-provider-detail]').forEach(b => b.onclick = () => providerDetail(b.dataset.providerDetail));
+            $$('[data-provider-edit]').forEach(b => b.onclick = () => providerForm(b.dataset.providerEdit));
+            $$('[data-provider-toggle]').forEach(b => b.onclick = () => toggleProvider(b.dataset.providerToggle));
+            $$('[data-provider-sync]').forEach(b => b.onclick = () => syncProvider(b.dataset.providerSync));
+            $$('[data-provider-delete]').forEach(b => b.onclick = () => deleteProvider(b.dataset.providerDelete));
+        }
+
+        function providerDetail(id) {
+            const p = providers.find(x => x.id === id); if (!p) return;
+            openModal('Provider details', `<div class="detail-grid"><div class="detail-cell"><div class="k">ID</div><div class="v mono">${esc(p.id)}</div></div><div class="detail-cell"><div class="k">KIND</div><div class="v">${esc(p.kind)}</div></div><div class="detail-cell"><div class="k">STATE</div><div class="v">${p.enabled ? 'Enabled' : 'Disabled'}</div></div><div class="detail-cell" style="grid-column:span 3"><div class="k">BASE URL</div><div class="v mono">${esc(p.url)}</div></div><div class="detail-cell"><div class="k">TRANSPORT</div><div class="v">${esc(p.transport)}</div></div><div class="detail-cell"><div class="k">MODEL COUNT</div><div class="v">${p.count}</div></div><div class="detail-cell"><div class="k">AUTHENTICATED</div><div class="v">${p.authenticated ? 'yes' : 'no'}</div></div><div class="detail-cell" style="grid-column:span 3"><div class="k">LAST ERROR</div><div class="v mono">${esc(p.lastError || 'none')}</div></div></div>`);
+        }
+
+        async function toggleProvider(id) {
+            const p = providers.find(x => x.id === id);
+            if (!p) return;
+            await api('/api/admin/providers', {method:'POST', body: JSON.stringify({action:'save', id: p.id, enabled: !p.enabled})});
+            await loadProviders(); await loadModels();
+        }
+
+        async function deleteProvider(id) {
+            if (!confirm('Delete provider ' + id + '?')) return;
+            await api('/api/admin/providers/' + encodeURIComponent(id), {method:'DELETE'});
+            await loadProviders(); await loadModels();
+        }
+
+        async function syncProvider(id) {
+            await api('/api/admin/providers', {method:'POST', body: JSON.stringify({action:'sync', id: id})});
+            toast('Provider sync done');
+            await loadProviders(); await loadModels();
+        }
+
+        function providerForm(id) {
+            const p = id ? providers.find(x => x.id === id) : { id: '', kind: 'openai', url: 'https://api.example.com/v1', transport: 'http', notes: '', enabled: true };
+            openModal(id ? 'Edit provider' : 'Add provider', `<div class="form-grid"><div class="form-row"><label>PROVIDER ID</label><input class="field" id="pfId" value="${esc(p.id)}" ${id ? 'readonly' : ''}></div><div class="form-row"><label>KIND</label><select class="field" id="pfKind">${['ollama', 'llamacpp', 'openai', 'opencode'].map(k => `<option ${p.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div class="form-row"><label>TRANSPORT</label><select class="field" id="pfTransport">${['http', 'https', 'uds'].map(t => `<option ${p.transport === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="form-row"><label>TIMEOUT (MS)</label><input class="field" id="pfTimeout" type="number" value="${p.timeout || 600000}"></div><div class="form-row full"><label>BASE URL</label><input class="field mono" id="pfUrl" value="${esc(p.url)}"></div><div class="form-row"><label>API KEY (OPTIONAL)</label><input class="field mono" id="pfApiKey" type="password" placeholder="Stored encrypted in the gateway database"></div><div class="form-row"><label>DEFAULT CONTEXT TOKENS</label><input class="field" id="pfContext" type="number" min="1" value="${p.defaultContextLength || ''}"></div><div class="form-row full"><label>NOTES</label><input class="field" id="pfNotes" value="${esc(p.notes)}"></div><div class="form-row full"><label><input type="checkbox" id="pfEnabled" ${p.enabled ? 'checked' : ''}> Enabled</label></div></div>`,
+                [{ label: id ? 'Save provider' : 'Create provider', cls: 'green', fn: () => saveProvider(id) }]);
+        }
+
+        async function saveProvider(id) {
+            const url = $('#pfUrl').value.trim();
+            const isUds = $('#pfTransport').value === 'uds';
+            const payload = { action: 'save', id: id || $('#pfId').value.trim(), name: id || $('#pfId').value.trim(), type: $('#pfKind').value, baseUrl: isUds ? '' : url, socketPath: isUds ? url : '', enabled: $('#pfEnabled').checked };
+            const key = $('#pfApiKey') ? $('#pfApiKey').value.trim() : '';
+            if (key) payload.apiKey = key;
+            try {
+                await api('/api/admin/providers', {method:'POST', body: JSON.stringify(payload)});
+                closeModal(); await loadProviders(); await loadModels();
+            } catch (e) { toast('Save provider failed: ' + e.message); }
+        }
+
+        function renderRuntime() {
+            const rows = [];
+            for (const entry of runtime) {
+                if (entry.kind === 'ollama') {
+                    const list = entry.loaded_models || [];
+                    for (const m of list) rows.push({
+                        model: m.model, provider: entry.id,
+                        detail: [m.size_bytes ? Math.round(m.size_bytes / 1024 / 1024) + ' MiB' : null, m.expires_at ? 'until ' + clock(m.expires_at) : null].filter(Boolean).join(' · '),
+                        state: 'Loaded in RAM', reachable: entry.reachable, loaded: true
+                    });
+                    if (!list.length) rows.push({ model: '—', provider: entry.id, detail: '', state: entry.reachable ? 'Reachable, nothing loaded' : 'Unreachable (HTTP ' + entry.status + ')', reachable: entry.reachable, loaded: false });
+                } else if (entry.kind === 'llamacpp') {
+                    rows.push({
+                        model: entry.model_alias || entry.model_path || '—', provider: entry.id,
+                        detail: [entry.quantization, entry.n_ctx ? 'ctx ' + entry.n_ctx : null, entry.n_slots ? entry.n_slots + ' slot' : null, entry.build_info].filter(Boolean).join(' · '),
+                        state: entry.reachable ? 'Serving (mmap)' : 'Unreachable (HTTP ' + entry.status + ')',
+                        reachable: entry.reachable, loaded: entry.reachable
+                    });
+                } else {
+                    rows.push({ model: (entry.models || []).length + ' declared', provider: entry.id, detail: entry.transport || '', state: entry.reachable ? 'Reachable' : 'Unreachable (HTTP ' + entry.status + ')', reachable: entry.reachable, loaded: false });
+                }
+            }
+            $('#loadedCount').textContent = loaded.size;
+            const reachable = runtime.filter(r => r.reachable).length;
+            $('#runtimeState').textContent = runtime.length ? reachable + '/' + runtime.length + ' reachable' : '—';
+            $('#runtimeState').className = 'tag ' + (reachable === runtime.length && runtime.length ? 'green' : runtime.length ? 'amber' : '');
+            $('#runtimeLastRead').textContent = new Date().toLocaleTimeString();
+            if (state.system && state.system.logs) {
+                $('#runtimeLogDir').textContent = state.system.logs.dir || '—';
+                $('#dashLogDir').textContent = state.system.logs.dir || '—';
+            }
+            $('#runtimeTable').innerHTML = rows.map(r => `<tr><td><div class="item-name mono">${esc(r.model)}</div><div class="item-sub mono">${esc(r.detail || '')}</div></td><td>${esc(r.provider)}</td><td><span class="tag ${r.reachable ? 'green' : 'red'}">${esc(r.state)}</span></td><td><div class="row-actions">${r.loaded && r.model && r.model !== '—' ? `<button class="btn small danger" data-runtime-unload="${esc(r.provider + '/' + r.model)}">Unload</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="4"><div class="empty"><strong>No runtime data</strong><p>GET /admin/runtime returned no providers.</p></div></td></tr>';
+            $$('[data-runtime-unload]').forEach(b => b.onclick = () => toggleModel(b.dataset.runtimeUnload));
+        }
+
+        // Per-model numbers come from GET /admin/model-stats, which groups
+        // request_logs by the provider+model pair that actually answered. The
+        // catalogue is merged in so a model with zero traffic still shows as a
+        // row ("0") instead of disappearing and looking like a bug.
+        function renderModelStats() {
+            const byId = new Map(modelStats.map(r => [r.full_id, r]));
+            const known = new Set(models.map(m => m.id));
+            const rows = models.map(m => ({ id: m.id, ...(byId.get(m.id) || { calls: 0, errors: 0, avg_ms: null, max_ms: null, prompt_tokens: 0, completion_tokens: 0, last_ts: null }) }));
+            for (const r of modelStats) if (!rows.some(x => x.id === r.full_id)) rows.push({ id: r.full_id, ...r });
+            rows.sort((a, b) => (b.calls || 0) - (a.calls || 0));
+            $('#modelStatsTable').innerHTML = rows.map(r => {
+                const tokens = (r.prompt_tokens || 0) + (r.completion_tokens || 0);
+                return `<tr>
+                    <td><div class="item-name mono">${esc(r.id)}</div><div class="item-sub">${known.has(r.id) ? (r.calls ? 'answered ' + num(r.calls) + ' request(s)' : 'no traffic in this window') : 'historical · no longer in the catalogue'}</div></td>
+                    <td class="mono">${num(r.calls)}${r.aborted ? `<div class="item-sub">${num(r.aborted)} aborted</div>` : ''}</td>
+                    <td>${r.errors ? `<span class="tag red" title="HTTP >= 400, client aborts excluded">${num(r.errors)}</span>` : '<span class="tag green">0</span>'}</td>
+                    <td class="mono">${r.avg_ms === null ? '—' : ms(r.avg_ms)}</td>
+                    <td class="mono">${r.max_ms === null ? '—' : ms(r.max_ms)}</td>
+                    <td class="mono">${tokens ? num(tokens) : '—'}<div class="item-sub">reported · ${num(r.prompt_tokens || 0)} in / ${num(r.completion_tokens || 0)} out</div><div class="item-sub">estimate ${num((r.estimated_prompt_tokens || 0) + (r.estimated_completion_tokens || 0))}</div></td>
+                    <td>${r.last_ts ? esc(rel(r.last_ts)) : '—'}<div class="item-sub mono">${r.last_ts ? esc(clock(r.last_ts)) : ''}</div></td>
+                    <td><div class="row-actions"><button class="btn small" data-model-test="${esc(r.id)}">Test</button><button class="btn small" data-model-log="${esc(r.id)}">Logs</button></div></td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="8"><div class="empty">No models configured.</div></td></tr>';
+            const calls = modelStats.reduce((sum, r) => sum + (r.calls || 0), 0);
+            const active = modelStats.filter(r => (r.calls || 0) > 0).length;
+            const days = Math.round(state.modelStatsWindow / 86400000);
+            const windowLabel = state.modelStatsWindow >= 86400000 ? (days === 1 ? '24 h' : days + ' days') : Math.round(state.modelStatsWindow / 60000) + ' min';
+            $('#modelStatsSummary').textContent = `${num(calls)} request(s) across ${active} model(s) · ${windowLabel} window · latency measured by the gateway`;
+            $$('[data-model-test]').forEach(b => b.onclick = () => {
+                go('chat');
+                if ($('#chatModel')) $('#chatModel').value = b.dataset.modelTest;
+                $('#chatPrompt').focus();
+            });
+            $$('[data-model-log]').forEach(b => b.onclick = () => {
+                go('logs');
+                $('#logSearch').value = b.dataset.modelLog;
+                renderLogs();
+            });
+        }
+
+        // Tail of a real file under server/logs/. The gateway reads at most the
+        // last 512 KiB, so a multi-megabyte log never lands in the browser.
+        function renderFileLog() {
+            const body = state.logTail;
+            const table = $('#fileLogTable');
+            if (!table) return;
+            if (!body) { table.innerHTML = '<tr><td colspan="2"><div class="empty">Choose a file and press Tail.</div></td></tr>'; return; }
+            $('#logFilePath').textContent = body.path || '—';
+            $('#logFileMeta').textContent = body.missing
+                ? 'File does not exist yet — it is created on the first matching event.'
+                : `${(body.bytes / 1024).toFixed(1)} KiB · modified ${body.mtime ? new Date(body.mtime).toLocaleString() : '—'} · showing last ${(body.lines || []).length} line(s)`;
+            const lines = body.lines || [];
+            table.innerHTML = lines.map((raw, i) => {
+                let parsed = null; try { parsed = JSON.parse(raw) } catch { }
+                const status = parsed && typeof parsed.status === 'number' ? parsed.status : null;
+                const level = parsed && parsed.level ? parsed.level : null;
+                const tone = status !== null ? (status < 400 ? 'green' : 'red') : level === 'error' ? 'red' : level === 'warn' ? 'amber' : '';
+                const label = status !== null ? 'HTTP ' + status : level ? level.toUpperCase() : '';
+                const summary = parsed && parsed.event === 'http.request'
+                    ? `${parsed.method} ${parsed.path} · ${parsed.duration_ms} ms · req ${String(parsed.request_id || '—').slice(0, 8)} · ${parsed.provider_id || '—'}/${parsed.model_id || '—'}`
+                    : parsed && parsed.event
+                        ? `${parsed.event}${parsed.message ? ' · ' + parsed.message : ''}${parsed.requestId ? ' · req ' + String(parsed.requestId).slice(0, 8) : ''}`
+                        : '';
+                return `<tr><td class="mono" style="color:#78858b;vertical-align:top">${i + 1}</td><td style="vertical-align:top"><div style="display:flex;gap:6px;align-items:center;margin-bottom:3px">${label ? `<span class="tag ${tone}">${esc(label)}</span>` : ''}${summary ? `<span class="item-sub" style="margin:0">${esc(summary)}</span>` : ''}</div><div class="mono" style="font-size:10px;color:#9aa6ac;white-space:pre-wrap;word-break:break-all" title="${esc(raw)}">${esc(raw.length > 600 ? raw.slice(0, 600) + '…' : raw)}</div></td></tr>`;
+            }).join('') || '<tr><td colspan="2"><div class="empty">File is empty.</div></td></tr>';
+        }
+
+        function renderLogs() {
+            const q = ($('#logSearch')?.value || '').toLowerCase();
+            const list = requests.filter(r => [r.request_id, r.model_id, r.provider_id, (r.provider_id || '') + '/' + (r.model_id || ''), String(r.status), r.error_code].join(' ').toLowerCase().includes(q));
+            $('#logsTable').innerHTML = list.map(r => {
+                const ok = r.status < 400;
+                const route = '/v1/chat/completions' + (r.stream ? ' · stream' : '');
+                return `<tr><td class="mono">${esc(clock(r.ts))}</td><td class="mono">${esc(r.request_id.slice(0, 12))}</td><td class="mono">${esc((r.provider_id || '?') + '/' + (r.model_id || '?'))}</td><td class="mono">${esc(route)}</td><td>${esc(ms(r.duration_ms))}</td><td><span class="tag ${ok ? 'green' : 'red'}">${esc(r.status)}${r.error_code ? ' · ' + esc(r.error_code) : ''}</span></td><td><button class="btn small" data-log="${esc(r.request_id)}">Inspect</button></td></tr>`;
+            }).join('') || '<tr><td colspan="7"><div class="empty">No request rows yet. Call /v1/chat/completions and refresh.</div></td></tr>';
+            $$('[data-log]').forEach(b => b.onclick = () => {
+                const r = requests.find(x => x.request_id === b.dataset.log); if (!r) return;
+                openModal('Request details', `<div class="detail-grid"><div class="detail-cell" style="grid-column:span 2"><div class="k">REQUEST ID</div><div class="v mono">${esc(r.request_id)}</div></div><div class="detail-cell"><div class="k">STATUS</div><div class="v">${esc(r.status)}${r.error_code ? ' · ' + esc(r.error_code) : ''}</div></div><div class="detail-cell"><div class="k">PROVIDER</div><div class="v">${esc(r.provider_id || '—')}</div></div><div class="detail-cell"><div class="k">MODEL</div><div class="v mono">${esc(r.model_id || '—')}</div></div><div class="detail-cell"><div class="k">STREAM</div><div class="v">${r.stream ? 'yes' : 'no'}</div></div><div class="detail-cell"><div class="k">DURATION</div><div class="v">${esc(ms(r.duration_ms))}</div></div><div class="detail-cell"><div class="k">TTFB</div><div class="v">${esc(ms(r.ttfb_ms))}</div></div><div class="detail-cell"><div class="k">CHUNKS</div><div class="v">${esc(r.chunk_count ?? '—')}</div></div><div class="detail-cell"><div class="k">PROMPT TOKENS</div><div class="v">${esc(r.prompt_tokens ?? '—')}</div></div><div class="detail-cell"><div class="k">COMPLETION TOKENS</div><div class="v">${esc(r.completion_tokens ?? '—')}</div></div><div class="detail-cell"><div class="k">SESSION</div><div class="v mono">${esc(r.session_id || '—')}</div></div><div class="detail-cell"><div class="k">TIME</div><div class="v">${esc(r.ts)}</div></div></div>`);
+            });
+        }
+
+        function renderSessions() {
+            $('#sessionsTable').innerHTML = sessions.map(s => `<tr><td class="mono">${esc(s.id.slice(0, 12))}</td><td class="mono">${esc(s.remote_addr || '—')}</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.user_agent || '')}">${esc(s.user_agent || '—')}</td><td>${esc(clock(s.opened_at))}</td><td>${s.closed_at ? '<span class="tag">Closed</span>' : '<span class="tag green"><span class="dot"></span> Open</span>'}<div class="item-sub">${esc(s.frames)} frames${s.last_sent_at ? ' · ' + esc(rel(s.last_sent_at)) : ''}</div></td></tr>`).join('') || '<tr><td colspan="5"><div class="empty">No admin sessions recorded.</div></td></tr>';
+        }
+
+        function renderActivity() {
+            const rows = requests.slice(0, 50).map(r => {
+                const ok = r.status < 400;
+                return [ok ? 'Request completed' : 'Request failed', (r.provider_id || '?') + '/' + (r.model_id || '?'), 'HTTP ' + r.status + (r.error_code ? ' · ' + r.error_code : '') + ' · ' + ms(r.duration_ms), rel(r.ts), ok ? 'Success' : 'Error'];
+            });
+            $('#activityTable').innerHTML = rows.map(r => `<tr><td>${esc(r[0])}</td><td class="mono">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td><span class="tag ${r[4] === 'Success' ? 'green' : 'red'}">${esc(r[4])}</span></td></tr>`).join('') || '<tr><td colspan="5"><div class="empty">No activity yet.</div></td></tr>';
+        }
+
+        function renderDashboard() {
+            const totals = (state.metrics && state.metrics.totals) || null;
+            $('#statModels').textContent = models.filter(m => m.providerEnabled).length;
+            $('#statProviders').innerHTML = providers.filter(p => p.enabled).length + ' <span style="font-size:10px;color:#78858b;font-weight:500">/ ' + providers.length + '</span>';
+            $('#statProvidersNote').textContent = providers.filter(p => p.enabled).length + ' enabled · ' + providers.length + ' registered';
+            $('#statRequests').textContent = totals ? num(totals.calls) : '—';
+            $('#statRequestsNote').textContent = totals ? 'Last hour · ' + num(totals.errors) + ' errors · ' + num(totals.aborted) + ' aborted' : 'Waiting for gateway…';
+            $('#lastUpdate').textContent = state.lastUpdate ? state.lastUpdate.toLocaleTimeString() : 'never';
+            const logDir = state.system && state.system.logs ? state.system.logs.dir : '';
+            if (logDir) {
+                $('#dashLogDir').textContent = logDir;
+                if ($('#runtimeLogDir')) $('#runtimeLogDir').textContent = logDir;
+            }
+            // The card says 1h, so read the 1h metrics, not the Runtime page's
+            // selectable window; otherwise a 24h selection would quietly
+            // relabel itself as an hour.
+            const top = ((state.metrics && state.metrics.models) || []).slice().sort((a, b) => (b.calls || 0) - (a.calls || 0))[0];
+            $('#dashTopModel').textContent = top && top.calls
+                ? top.provider_id + '/' + top.model_id + ' · ' + num(top.calls) + ' req · ' + ms(top.avg_ms)
+                : 'no traffic in the last hour';
+            const recent = requests.slice(0, 5).map(r => {
+                const ok = r.status < 400;
+                return `<tr><td>${ok ? 'Request completed' : 'Request failed'}</td><td class="mono">${esc((r.provider_id || '?') + '/' + (r.model_id || '?'))}</td><td><span class="tag ${ok ? 'green' : 'red'}">${esc(r.status)}</span></td><td>${esc(rel(r.ts))}</td></tr>`;
+            }).join('');
+            $('#recentActivity').innerHTML = recent || '<tr><td colspan="4"><div class="empty">No requests recorded yet.</div></td></tr>';
+        }
+
+        function renderMetrics() {
+            const m = state.metrics;
+            const totals = (m && m.totals) || null;
+            const calls = totals ? totals.calls : 0;
+            const errors = totals ? totals.errors : 0;
+            const tokens = totals ? (totals.prompt_tokens + totals.completion_tokens) : 0;
+            $('#statTotalRequests').textContent = totals ? num(calls) : '—';
+            $('#statTokens').textContent = totals ? (tokens >= 1000 ? (tokens / 1000).toFixed(1) + 'K' : num(tokens)) : '—';
+            $('#statErrorRate').textContent = totals && calls ? ((errors / calls) * 100).toFixed(1) + '%' : '0.0%';
+            $('#statAvgLatency').innerHTML = totals && totals.avg_ms !== null ? totals.avg_ms + '<span style="font-size:11px;color:#89949b"> ms</span>' : '—';
+            $('#statWindowNote').textContent = m ? 'Window: ' + Math.round(m.window_ms / 60000) + ' min' : 'Window: last hour';
+            if ($('#tokenMetricNote')) {
+                const estimated = totals ? (totals.estimated_prompt_tokens + totals.estimated_completion_tokens) : 0;
+                $('#tokenMetricNote').textContent = num(estimated) + ' estimated tokens shown separately in model stats; legacy-unknown excluded.';
+            }
+            const buckets = (m && m.buckets ? [...m.buckets].reverse() : []);
+            const peak = Math.max(1, ...buckets.map(b => b.calls));
+            $('#chartBars').innerHTML = buckets.length
+                ? buckets.map(b => `<div title="${esc(b.minute)} · ${b.calls} calls · ${b.errors} errors" style="flex:1;height:${Math.max(4, Math.round((b.calls / peak) * 100))}%;background:linear-gradient(180deg,${b.errors ? '#e8b455' : '#20c96b'},${b.errors ? '#5c4a1e' : '#17492c'});border-radius:4px 4px 0 0;opacity:.85"></div>`).join('')
+                : '<div class="empty" style="margin:auto">No requests in this window.</div>';
+        }
+
+        // ------------------------------------------------------------- chat ---
+        function populateChatModels() { const sel = $('#chatModel'); if (!sel) return; const old = sel.value; sel.innerHTML = models.filter(m=>m.enabled&&m.providerEnabled).map(m => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('') || '<option value="">no models</option>'; if (models.some(m => m.id === old)) sel.value = old }
+        const chatMessages = [];
+        function paintChat() { const box = $('#chatTranscript'); box.innerHTML = chatMessages.length ? chatMessages.map(m => `<div class="chat-msg ${m.role === 'user' ? 'user' : 'assistant'}">${esc(m.content || '')}</div>`).join('') : '<div class="chat-empty"><strong>Ready to test a model</strong>Select a model, enter a prompt, and send it. The response will appear here.</div>'; box.scrollTop = box.scrollHeight }
+        async function sendChat() {
+            const prompt = $('#chatPrompt').value.trim(); if (!prompt) return;
+            const base = $('#chatBase').value.trim().replace(/\/$/, ''), model = $('#chatModel').value;
+            if (!/^https?:\/\//i.test(base)) { toast('Enter a valid API base URL'); return }
+            chatMessages.push({ role: 'user', content: prompt }); $('#chatPrompt').value = ''; paintChat(); $('#chatSend').disabled = true; $('#chatStatus').textContent = 'Request in progress…'; metaChips('#chatMeta', []);
+            const waiting = { role: 'assistant', content: '' }; chatMessages.push(waiting); paintChat();
+            const started = performance.now();
+            try {
+                const body = { model, messages: chatMessages.filter(m => m !== waiting).map(m => ({ role: m.role, content: m.content })), temperature: Math.max(0, Math.min(2, Number($('#chatTemperature').value) || 0)), max_tokens: Math.min(8192, Math.max(1, Number($('#chatMaxTokens').value) || 512)), stream: $('#chatStream').checked };
+                const response = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(body) });
+                const requestId = response.headers.get('x-request-id');
+                if (!response.ok) { const raw = await response.text(); let data; try { data = JSON.parse(raw) } catch { data = { raw } } throw new Error('HTTP ' + response.status + ': ' + (data.error?.message || data.message || raw.slice(0, 500))) }
+                let tokens = null, reasoningTokens = null;
+                if (body.stream) {
+                    const reader = response.body.getReader(), decoder = new TextDecoder(); let pending = '';
+                    while (true) { const { value, done } = await reader.read(); pending += decoder.decode(value || new Uint8Array(), { stream: !done }); const events = pending.split(/\n\n/); pending = events.pop() || ''; for (const event of events) { const line = event.split(/\r?\n/).find(x => x.startsWith('data:')); if (!line) continue; const raw = line.slice(5).trim(); if (raw === '[DONE]') continue; const chunk = JSON.parse(raw), delta = chunk.choices?.[0]?.delta || {}; waiting.content += delta.content || ''; if (chunk.usage?.total_tokens) tokens = chunk.usage.total_tokens; const rt = chunk.usage?.completion_tokens_details?.reasoning_tokens; if (Number.isInteger(rt)) reasoningTokens = rt; paintChat() } if (done) break }
+                } else { const data = await response.json(), message = data.choices?.[0]?.message; if (!message) throw new Error('Response did not contain choices[0].message'); waiting.content = typeof message.content === 'string' ? message.content : '';  tokens = data.usage?.total_tokens || null; reasoningTokens = Number.isInteger(data.usage?.completion_tokens_details?.reasoning_tokens) ? data.usage.completion_tokens_details.reasoning_tokens : null }
+                if (!waiting.content) throw new Error('Response contained no assistant content');
+                const elapsed = performance.now() - started; $('#chatStatus').textContent = 'Success · HTTP ' + response.status + ' · ' + Math.round(elapsed) + ' ms' + (tokens ? ' · ' + tokens + ' tokens' : '');
+                metaChips('#chatMeta', [{ label: 'HTTP ' + response.status, tone: 'green' }, { label: Math.round(elapsed) + ' ms' }, { label: body.stream ? 'stream' : 'non-stream' }, { label: model }, tokens ? { label: num(tokens) + ' tokens' } : null, reasoningTokens !== null ? { label: num(reasoningTokens) + ' reasoning tokens' } : null, requestId ? { label: 'req ' + requestId.slice(0, 8) } : null]); loadRequests().catch(() => {}); loadModelStats().catch(() => {});
+            } catch (e) { waiting.content = 'Request failed: ' + e.message; $('#chatStatus').textContent = 'Request failed · see response'; metaChips('#chatMeta', [{ label: 'failed', tone: 'red' }, { label: model }]); }
+            finally { $('#chatSend').disabled = false; paintChat() }
+        }
+        $('#chatHideConfig').onclick = () => { const layout = document.querySelector('.chat-layout'); layout.classList.toggle('config-hidden'); $('#chatHideConfig').textContent = layout.classList.contains('config-hidden') ? 'Show' : 'Hide' };
+        $('#chatSend').onclick = sendChat;
+        $('#chatPrompt').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendChat() } });
+        $('#chatClear').onclick = () => { chatMessages.length = 0; paintChat(); metaChips('#chatMeta', []); $('#chatStatus').textContent = 'Conversation cleared' };
+        $('#chatExport').onclick = async () => { const plain = chatMessages.map(m => m.role.toUpperCase() + ':\n' + m.content).join('\n\n'); if (!plain.trim()) { toast('No messages to copy'); return } const html = '<article>' + chatMessages.map(m => `<section><h3>${esc(m.role.toUpperCase())}</h3><pre>${esc(m.content)}</pre></section>`).join('') + '</article>'; try { if (navigator.clipboard?.write && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})})]); else await navigator.clipboard.writeText(plain); toast('Transcript copied in rich format for Canvas/paste') } catch { toast('Clipboard permission unavailable') } };
+
+        // ----------------------------------------------------------- modals ---
+        function openModal(title, body, actions = []) { $('#modalTitle').textContent = title; $('#modalBody').innerHTML = body; const foot = $('#modalFoot'); foot.innerHTML = '<button class="btn" id="modalCancel">Close</button>'; $('#modalCancel').onclick = closeModal; actions.forEach(a => { const b = document.createElement('button'); b.className = 'btn ' + (a.cls || ''); b.textContent = a.label; b.onclick = a.fn; foot.appendChild(b) }); $('#modalBackdrop').classList.add('open') }
+        function closeModal() { $('#modalBackdrop').classList.remove('open') }
+        $('#modalClose').onclick = closeModal; $('#modalCancel').onclick = closeModal;
+        $('#modalBackdrop').addEventListener('click', e => { if (e.target === $('#modalBackdrop')) closeModal() });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal() });
+
+        // ---------------------------------------------------------- wiring ---
+        $('#mobileMenu').onclick = () => $('#sidebar').classList.toggle('open');
+        $('#headerSettings').onclick = () => go('settings');
+        $('#headerRefresh').onclick = () => refreshAll();
+        $('#refreshAll').onclick = () => refreshAll();
+        $('#modelSearch').oninput = renderModels;
+        $('#modelProviderFilter').onchange = renderModels;
+        $('#modelStatusFilter').onchange = renderModels;
+        $('#providerSearch').oninput = renderProviders;
+        $('#providerFilter').onchange = renderProviders;
+        $('#logSearch').oninput = renderLogs;
+        $('#modelRefresh').onclick = () => loadModels().then(() => toast('Catalogue refreshed')).catch(e => toast('Refresh failed: ' + e.message));
+        $('#loadModelTop').onclick = () => { go('models'); openModal('Load model', `<div class="form-row"><label>SELECT MODEL</label><select class="field" id="loadChoice">${models.map(m => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('')}</select></div>`, [{ label: 'Load selected', cls: 'green', fn: () => { toggleModel($('#loadChoice').value); closeModal() } }]) };
+        $('#addProviderBtn').onclick = () => providerForm();
+        $('#addUserBtn').onclick = userForm;
+        $('#usersRefresh').onclick = () => loadUsers().then(() => toast('Users refreshed')).catch(e => toast(e.message));
+        $('#schemaBtn').onclick = () => toast('Provider schema view is not available on this gateway — see the Laravel integration doc for POST /api/admin/providers.');
+        $('#syncAllBtn').onclick = async () => { try { await api('/api/admin/providers', {method:'POST', body: JSON.stringify({action:'sync'})}); toast('Provider sync done'); await loadProviders(); await loadModels(); } catch(e) { toast('Sync failed: ' + e.message); } };
+        $('#runtimeRefresh').onclick = () => loadRuntime().then(() => toast('Runtime refreshed')).catch(e => toast('Refresh failed: ' + e.message));
+        $('#metricsRefresh').onclick = () => loadMetrics().then(() => toast('Metrics refreshed')).catch(e => toast('Refresh failed: ' + e.message));
+        $('#logsRefresh').onclick = () => Promise.allSettled([loadRequests(), loadLogFile()]).then(() => toast('Request log and file tail refreshed'));
+        $('#logFile').onchange = () => loadLogFile().catch(e => toast('Tail failed: ' + e.message));
+        $('#logFileRefresh').onclick = () => loadLogFile().then(() => toast('Tail refreshed')).catch(e => toast('Tail failed: ' + e.message));
+        $('#modelStatsWindow').onchange = () => {
+            state.modelStatsWindow = Number($('#modelStatsWindow').value) || 3600000;
+            localStorage.setItem('zg.statsWindow', String(state.modelStatsWindow));
+            loadModelStats().then(() => toast('Model stats window updated')).catch(e => toast('Stats failed: ' + e.message));
+        };
+        $('#sessionsRefresh').onclick = () => loadSessions().then(() => toast('Sessions refreshed')).catch(e => toast('Refresh failed: ' + e.message));
+        $('#activityRefresh').onclick = () => loadRequests().then(() => toast('Activity refreshed')).catch(e => toast('Refresh failed: ' + e.message));
+
+        // --------------------------------------------------------- settings ---
+        $('#baseUrl').value = state.base;
+        $('#adminToken').value = state.token;
+        $('#authMode').value = state.authMode === 'bearer' ? 'Authorization: Bearer' : state.authMode === 'x-admin-token' ? 'x-admin-token' : 'No auth (local dev only)';
+        $('#timeout').value = String(state.timeout);
+        $('#chatBase').value = state.base.replace(/\/$/, '') + '/v1';
+        if ($('#modelStatsWindow')) $('#modelStatsWindow').value = String(state.modelStatsWindow);
+        if ($('#logFile')) $('#logFile').value = state.logName;
+
+        function readAuthMode() {
+            const value = $('#authMode').value;
+            return value === 'x-admin-token' ? 'x-admin-token' : value === 'No auth (local dev only)' ? 'none' : 'bearer';
+        }
+
+        $('#saveSettings').onclick = () => {
+            const base = $('#baseUrl').value.trim().replace(/\/$/, '');
+            if (!/^https?:\/\//i.test(base)) { toast('Enter a valid http(s) base URL'); return }
+            state.base = base;
+            state.token = $('#adminToken').value.trim();
+            state.authMode = readAuthMode();
+            state.timeout = Math.max(1000, Number($('#timeout').value) || 15000);
+            localStorage.setItem('zg.base', state.base);
+            localStorage.setItem('zg.auth', state.authMode);
+            localStorage.setItem('zg.timeout', String(state.timeout));
+            sessionStorage.setItem('zg.token', state.token);
+            $('#chatBase').value = state.base + '/v1';
+            renderTransportExample();
+            if (state.ws) { try { state.ws.close() } catch { } state.ws = null }
+            toast('Connection settings saved');
+            refreshAll();
+            connectWs();
+        };
+        $('#resetSettings').onclick = () => {
+            $('#baseUrl').value = location.origin;
+            $('#adminToken').value = '';
+            $('#authMode').selectedIndex = 0;
+            $('#timeout').value = '15000';
+            renderTransportExample();
+            toast('Form reset — press Save to apply');
+        };
+        $('#testConnection').onclick = async () => {
+            const base = $('#baseUrl').value.trim().replace(/\/$/, '');
+            try {
+                const response = await fetch(base + '/health', { headers: authHeaders() });
+                const body = await response.json();
+                toast('HTTP ' + response.status + ' · ' + (body.ok ? 'ok' : 'unknown') + ' · ' + (body.servedModels ?? '?') + ' models');
+            } catch (e) { toast('Connection failed: ' + e.message) }
+        };
+
+        // ---------------------------------------------------------- console ---
+        $('#apiSend').onclick = async () => {
+            const method = $('#apiMethod').value;
+            const path = $('#apiPath').value.trim();
+            const body = ['POST', 'PATCH'].includes(method) ? $('#apiBody').value.trim() : '';
+            if (!path) { toast('API path is required'); return }
+            let requestBody;
+            if (body) { try { requestBody = JSON.parse(body) } catch (e) { toast('JSON body is invalid: ' + e.message); return } }
+            let requestedModel = null;
+            if (requestBody) requestedModel = requestBody.model || null;
+            metaChips('#apiMeta', []);
+            $('#apiOutput').textContent = 'Requesting ' + method + ' ' + path + ' …';
+            try {
+                const started = performance.now();
+                const response = await fetch(state.base.replace(/\/$/, '') + path, { method, headers: { ...authHeaders(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body || undefined, signal: AbortSignal.timeout(state.timeout) });
+                const requestId = response.headers.get('x-request-id');
+                const errorCode = response.headers.get('x-error-code');
+                const isEventStream = (response.headers.get('content-type') || '').includes('text/event-stream');
+                let text = '';
+                if (isEventStream && response.body) {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    while (true) {
+                        const part = await reader.read();
+                        if (part.done) break;
+                        text += decoder.decode(part.value, { stream: true });
+                        $('#apiOutput').textContent = `HTTP ${response.status} · streaming ${method} ${path}\n\n${text}`;
+                    }
+                    text += decoder.decode();
+                } else text = await response.text();
+                const elapsed = performance.now() - started;
+                let parsed; try { parsed = isEventStream ? text : JSON.parse(text) } catch { parsed = text }
+                const usage = parsed && typeof parsed === 'object' ? parsed.usage : null;
+                const answered = parsed && typeof parsed === 'object' && parsed.model ? parsed.model : requestedModel;
+                metaChips('#apiMeta', [
+                    { label: 'HTTP ' + response.status, tone: response.ok ? 'green' : 'red' },
+                    { label: Math.round(elapsed) + ' ms' },
+                    answered ? { label: 'model ' + answered } : null,
+                    usage && usage.total_tokens ? { label: num(usage.total_tokens) + ' tokens' } : null,
+                    requestId ? { label: 'req ' + requestId.slice(0, 8) } : null,
+                    errorCode ? { label: errorCode, tone: 'red' } : null
+                ]);
+                $('#apiOutput').textContent = [
+                    'HTTP ' + response.status + ' · ' + Math.round(elapsed) + ' ms' + (requestId ? ' · req ' + requestId : '') + (errorCode ? ' · ' + errorCode : ''),
+                    '',
+                    typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2)
+                ].join('\n');
+                // A real inference call just changed the per-model numbers; pull
+                // them now instead of waiting for the 15 s refresh tick.
+                if (method === 'POST' && path.startsWith('/v1/')) {
+                    loadRequests().catch(() => { });
+                    loadModelStats().catch(() => { });
+                }
+            } catch (e) {
+                metaChips('#apiMeta', [{ label: 'network error', tone: 'red' }, requestedModel ? { label: requestedModel } : null]);
+                $('#apiOutput').textContent = 'Request failed: ' + e.message;
+            }
+        };
+        $('#apiClear').onclick = () => { $('#apiBody').value = ''; $('#apiMeta').innerHTML = ''; $('#apiOutput').textContent = 'No request executed.' };
+
+        // ------------------------------------------------------------- boot ---
+        function boot() {
+            renderModels(); renderProviders(); renderRuntime(); renderModelStats(); renderFileLog(); renderLogs(); renderSessions(); renderActivity(); renderMetrics(); populateChatModels();
+            loadApiRoutes().catch(e => { $('#apiRouteHelp').textContent = 'Could not load routes: ' + e.message });
+            renderTransportExample();
+            refreshAll(true);
+            connectWs();
+            // WS carries metrics; these are cheap HTTP refreshes for the tables
+            // that do not stream. They never open a socket, so no session churn.
+            setInterval(() => { if (!document.hidden) refreshAll(true) }, 15000);
+        }
+        boot();
+</script>
+<script>
+        // ── Phase AY: service mapping, agents, connectors, conversations,
+        // email/password users, model test + playground, default-password
+        // warning. Thin shell: every feature is an /api/admin/* call.
+        (function ayAdoptSession() {
+            try {
+                var t = sessionStorage.getItem('zc_session_token');
+                if (t && !state.token) {
+                    state.token = t;
+                    state.authMode = 'Authorization: Bearer';
+                    if (typeof refreshAll === 'function') refreshAll(true);
+                }
+            } catch (_) { }
+        })();
+
+        async function ayCheckDefaultPassword() {
+            try {
+                const body = await api('/api/admin/users');
+                const flagged = (body.users || []).filter(u => u.mustChangePassword);
+                const banner = $('#ayDefaultPwBanner');
+                if (!banner) return;
+                if (!flagged.length) { banner.style.display = 'none'; banner.innerHTML = ''; return; }
+                banner.style.display = 'block';
+                banner.innerHTML = '<strong>Warning:</strong> default password still active for ' +
+                    flagged.map(u => esc(u.role) + ' account ' + esc(u.email || u.name)).join(', ') +
+                    '. Change it now. ' + flagged.map(u =>
+                        '<button class="btn small danger" data-ay-reset-pw="' + esc(u.id) + '">Change password</button>').join(' ');
+                $$('[data-ay-reset-pw]').forEach(b => b.onclick = () => ayResetPassword(b.dataset.ayResetPw));
+            } catch (_) { }
+        }
+
+        async function ayResetPassword(id) {
+            const pw = window.prompt('New password (at least 6 characters):');
+            if (!pw) return;
+            try {
+                await api('/api/admin/users/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify({ password: pw }) });
+                toast('Password changed');
+                await ayCheckDefaultPassword();
+                if (typeof loadUsers === 'function') await loadUsers().catch(() => { });
+            } catch (e) { toast('Password change failed: ' + e.message); }
+        }
+
+        // Users: email + password aware (overrides the API-key-only view).
+        async function loadUsers() {
+            const body = await api('/api/admin/users');
+            users = (body.users || []).map(u => ({
+                id: u.id, username: u.name, name: u.name, email: u.email || '',
+                role: u.role, enabled: u.enabled !== false, createdAt: u.createdAt,
+                lastUsedAt: u.lastUsedAt, passwordSet: !!u.passwordSet,
+                mustChangePassword: !!u.mustChangePassword,
+            }));
+            renderUsers(); renderDashboard();
+            ayCheckDefaultPassword();
+        }
+        function renderUsers() {
+            const rows = users.map(u => '<tr><td><div class="item-name">' + esc(u.username) + '</div>' +
+                (u.mustChangePassword ? '<div class="item-sub">default password active</div>' : '') + '</td>' +
+                '<td>' + esc(u.email || '—') + '</td><td>' + esc(u.role) + '</td>' +
+                '<td>' + (u.enabled ? 'Enabled' : 'Disabled') + '</td>' +
+                '<td>' + (u.createdAt ? esc(new Date(u.createdAt).toLocaleString()) : '—') + '</td>' +
+                '<td>' + (u.lastUsedAt ? esc(new Date(u.lastUsedAt).toLocaleString()) : '—') + '</td>' +
+                '<td><div class="row-actions">' +
+                (u.enabled
+                    ? '<button class="btn small danger" data-user-disable="' + esc(u.id) + '">Disable</button>'
+                    : '<button class="btn small softgreen" data-user-enable="' + esc(u.id) + '">Enable</button>') +
+                '<button class="btn small" data-user-reset="' + esc(u.id) + '">Reset password</button>' +
+                '<button class="btn small danger" data-user-delete="' + esc(u.id) + '">Delete</button>' +
+                '</div></td></tr>').join('') ||
+                '<tr><td colspan="7" class="muted">No users yet</td></tr>';
+            $('#usersTable').innerHTML = rows;
+            $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userDisable), { method: 'PUT', body: JSON.stringify({ enabled: false }) }); await loadUsers(); } catch (e) { toast(e.message); } });
+            $$('[data-user-enable]').forEach(b => b.onclick = async () => { try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userEnable), { method: 'PUT', body: JSON.stringify({ enabled: true }) }); await loadUsers(); } catch (e) { toast(e.message); } });
+            $$('[data-user-reset]').forEach(b => b.onclick = () => ayResetPassword(b.dataset.userReset));
+            $$('[data-user-delete]').forEach(b => b.onclick = async () => {
+                if (!window.confirm('Delete this user?')) return;
+                try { await api('/api/admin/users/' + encodeURIComponent(b.dataset.userDelete), { method: 'DELETE' }); await loadUsers(); }
+                catch (e) { toast(e.message); }
+            });
+        }
+        function userForm() {
+            openModal('Create user', '<div class="form-grid">' +
+                '<div class="form-row"><label>NAME</label><input class="field" id="ufName"></div>' +
+                '<div class="form-row"><label>EMAIL</label><input class="field" id="ufEmail" type="email"></div>' +
+                '<div class="form-row"><label>PASSWORD</label><input class="field" id="ufPassword" type="password" autocomplete="new-password"></div>' +
+                '<div class="form-row"><label>ROLE</label><select class="field" id="ufRole"><option value="user">User</option><option value="admin">Admin</option></select></div></div>',
+                [{ label: 'Create user', cls: 'green', fn: async () => {
+                    const body = { name: $('#ufName').value.trim(), email: $('#ufEmail').value.trim(), role: $('#ufRole').value };
+                    const pw = $('#ufPassword').value;
+                    if (pw) body.password = pw;
+                    try {
+                        const created = await api('/api/admin/users', { method: 'POST', body: JSON.stringify(body) });
+                        closeModal();
+                        openModal('Copy this API key now', '<p class="sub">This secret is displayed once. Store it securely before closing.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>' + esc(created.apiKey) + '</textarea><button class="btn small" id="copyUserKey">Copy key</button>', []);
+                        $('#copyUserKey').onclick = () => navigator.clipboard.writeText(created.apiKey).then(() => toast('API key copied'));
+                        await loadUsers();
+                    } catch (e) { toast('Create user failed: ' + e.message); }
+                } }]);
+        }
+        if ($('#addUserBtn')) $('#addUserBtn').onclick = userForm;
+
+        // Models: catalogue with alias + provider state, Test + Playground.
+        async function loadModels() {
+            const body = await api('/api/admin/provider-models');
+            models = [];
+            for (const pr of body.providers || []) {
+                for (const m of pr.models || []) {
+                    models.push({
+                        id: m.provider + '::' + m.model, providerId: m.provider, provider: m.provider,
+                        kind: m.provider, name: m.model, upstream: m.model, alias: m.alias || '',
+                        caps: [], context: '', contextLength: 0, contextSource: '',
+                        enabled: !!m.enabled, usage: {}, firstSeen: null, lastSeen: null,
+                        family: '', quant: '', size: 0, source: 'db', providerEnabled: !!pr.enabled,
+                    });
+                }
+            }
+            loaded = new Set(models.filter(m => m.enabled).map(m => m.id));
+            renderModels(); renderRuntime(); renderDashboard();
+        }
+        function renderModels() {
+            const q = ($('#modelSearch')?.value || '').toLowerCase(), pf = $('#modelProviderFilter')?.value || 'all', sf = $('#modelStatusFilter')?.value || 'all';
+            const list = models.filter(m => (m.id + ' ' + m.provider + ' ' + (m.alias || '')).toLowerCase().includes(q) && (pf === 'all' || m.providerId === pf) && (sf === 'all' || (sf === 'enabled' ? m.enabled : !m.enabled)));
+            $('#modelsGrid').innerHTML = list.map(m =>
+                '<article class="model-card"><div class="model-card-head"><div>' +
+                '<div class="model-card-name">' + esc(m.alias || m.id) + '</div>' +
+                '<div class="model-card-meta">' + esc(m.provider) + ' · ' + esc(m.name) + '</div></div>' +
+                '<span class="tag ' + (m.enabled && m.providerEnabled ? 'green' : 'red') + '">' +
+                (m.enabled && m.providerEnabled ? 'Enabled' : 'Disabled') + '</span></div>' +
+                '<div class="model-card-actions">' +
+                '<button class="btn" data-model-test="' + esc(m.id) + '">Test</button>' +
+                '<button class="btn" data-model-playground="' + esc(m.id) + '">Playground</button>' +
+                '<button class="btn ' + (m.enabled ? 'danger' : 'softgreen') + '" data-model-enabled="' + esc(m.id) + '">' + (m.enabled ? 'Turn off' : 'Turn on') + '</button>' +
+                '</div><div class="item-sub" id="ay-test-' + esc(m.id.replace(/[^a-zA-Z0-9_-]/g, '_')) + '"></div></article>').join('');
+            $('#modelCount').textContent = list.length + ' model' + (list.length === 1 ? '' : 's');
+            $('#modelCountBadge').textContent = list.length + ' shown';
+            $('#modelsEmpty').style.display = list.length ? 'none' : 'block';
+            const filter = $('#modelProviderFilter'), current = filter.value;
+            filter.innerHTML = '<option value="all">All providers</option>' + providers.map(p => '<option value="' + esc(p.id) + '">' + esc(p.id) + '</option>').join('');
+            if ([...filter.options].some(o => o.value === current)) filter.value = current;
+            $$('[data-model-enabled]').forEach(b => b.onclick = () => toggleCatalogModel(b.dataset.modelEnabled));
+            $$('[data-model-test]').forEach(b => b.onclick = () => ayTestModel(b.dataset.modelTest));
+            $$('[data-model-playground]').forEach(b => b.onclick = () => {
+                const m = models.find(x => x.id === b.dataset.modelPlayground);
+                window.location.href = m && m.alias ? '/chat?model=' + encodeURIComponent(m.alias) : '/chat';
+            });
+        }
+        async function ayTestModel(id) {
+            const m = models.find(x => x.id === id);
+            if (!m) return;
+            const slot = document.getElementById('ay-test-' + id.replace(/[^a-zA-Z0-9_-]/g, '_'));
+            if (slot) slot.textContent = 'Testing…';
+            try {
+                const out = await api('/api/admin/models/test', { method: 'POST', body: JSON.stringify({ provider: m.providerId, model: m.name }) });
+                if (slot) slot.textContent = out.ok
+                    ? 'OK in ' + out.ms + ' ms — ' + (out.answer || '')
+                    : 'Failed in ' + out.ms + ' ms — ' + (out.error || 'provider-failed');
+            } catch (e) { if (slot) slot.textContent = 'Test failed: ' + e.message; }
+        }
+        function populateChatModels() {
+            const sel = $('#chatModel'); if (!sel) return;
+            const old = sel.value;
+            const usable = models.filter(m => m.enabled && m.providerEnabled && m.alias);
+            sel.innerHTML = usable.map(m => '<option value="' + esc(m.alias) + '">' + esc(m.alias) + ' (' + esc(m.provider) + ')</option>').join('') || '<option value="">no models</option>';
+            if (usable.some(m => m.alias === old)) sel.value = old;
+            const base = $('#chatBase');
+            if (base && !base.value) base.value = location.origin + '/v1';
+        }
+
+        // Providers: add a Test button (backend action test existed, UI did not).
+        function renderProviders() {
+            const q = ($('#providerSearch')?.value || '').toLowerCase();
+            const f = $('#providerFilter')?.value || 'all';
+            const list = providers.filter(p => (p.id + ' ' + p.kind + ' ' + p.url).toLowerCase().includes(q) && (f === 'all' || (f === 'enabled' ? p.enabled : !p.enabled)));
+            $('#providersTable').innerHTML = list.map(p =>
+                '<tr><td><div class="item-name">' + esc(p.id) + '</div><div class="item-sub mono">' + esc(p.source || 'env') + (p.lastError ? ' · ' + esc(p.lastError) : '') + '</div></td>' +
+                '<td><span class="tag">' + esc(p.kind) + '</span></td>' +
+                '<td class="mono" style="font-size:9px">' + esc(p.url) + (p.socket ? '<br>' + esc(p.socket) : '') + '</td>' +
+                '<td>' + p.count + ' model' + (p.count === 1 ? '' : 's') + '</td>' +
+                '<td>' + (p.enabled ? '<span class="tag green"><span class="dot"></span> Enabled</span>' : '<span class="tag red">Disabled</span>') + '</td>' +
+                '<td><div class="row-actions">' +
+                '<button class="btn small" data-provider-detail="' + esc(p.id) + '">View</button>' +
+                '<button class="btn small" data-provider-edit="' + esc(p.id) + '">Edit</button>' +
+                '<button class="btn small" data-provider-test="' + esc(p.id) + '">Test</button>' +
+                '<button class="btn small" data-provider-toggle="' + esc(p.id) + '">' + (p.enabled ? 'Disable' : 'Enable') + '</button>' +
+                '<button class="btn small" data-provider-sync="' + esc(p.id) + '">Sync</button>' +
+                (p.source === 'admin' ? '<button class="btn small danger" data-provider-delete="' + esc(p.id) + '">Delete</button>' : '') +
+                '</div></td></tr>').join('') || '<tr><td colspan="6"><div class="empty">No providers match this filter.</div></td></tr>';
+            $('#providerCount').textContent = list.length + ' provider' + (list.length === 1 ? '' : 's');
+            $$('[data-provider-detail]').forEach(b => b.onclick = () => providerDetail(b.dataset.providerDetail));
+            $$('[data-provider-edit]').forEach(b => b.onclick = () => providerForm(b.dataset.providerEdit));
+            $$('[data-provider-test]').forEach(b => b.onclick = async () => {
+                try {
+                    const out = await api('/api/admin/providers', { method: 'POST', body: JSON.stringify({ action: 'test', id: b.dataset.providerTest }) });
+                    toast('Provider test OK: ' + out.count + ' models in ' + out.ms + ' ms');
+                } catch (e) { toast('Provider test failed: ' + e.message); }
+            });
+            $$('[data-provider-toggle]').forEach(b => b.onclick = () => toggleProvider(b.dataset.providerToggle));
+            $$('[data-provider-sync]').forEach(b => b.onclick = async () => { await syncProvider(b.dataset.providerSync); await loadModels().catch(() => { }); });
+            $$('[data-provider-delete]').forEach(b => b.onclick = () => deleteProvider(b.dataset.providerDelete));
+        }
+        if ($('#syncAllBtn')) $('#syncAllBtn').onclick = async () => {
+            try {
+                await api('/api/admin/providers', { method: 'POST', body: JSON.stringify({ action: 'sync' }) });
+                toast('Provider sync done');
+                await loadProviders(); await loadModels();
+                if ($('#view-services')?.classList.contains('active')) await loadAyServices();
+                if ($('#view-agents')?.classList.contains('active')) await loadAyAgents();
+            } catch (e) { toast('Sync failed: ' + e.message); }
+        };
+
+        // Service Mapping: multi-select provider models per service
+        // (smart-route-group style: many providers, many models).
+        let ayCatalogue = [];
+        async function ayLoadCatalogue() {
+            const body = await api('/api/admin/provider-models');
+            ayCatalogue = body.providers || [];
+            return ayCatalogue;
+        }
+        async function loadAyServices() {
+            const box = $('#ayServicesBox');
+            if (!box) return;
+            box.innerHTML = '<div class="panel"><div class="panel-body loading-state">Loading service mappings…</div></div>';
+            try {
+                const [catalogue, svc] = await Promise.all([ayLoadCatalogue(), api('/api/admin/services')]);
+                const services = svc.services || [];
+                if (!services.length) {
+                    box.innerHTML = '<div class="panel"><div class="empty"><div class="empty-icon">◇</div><strong>No services returned</strong><p>The admin API did not return any service mappings.</p></div></div>';
+                    return;
+                }
+
+                box.innerHTML = services.map(svcRow => {
+                    const mapped = new Set((svcRow.models || []).map(m => m.provider + '::' + m.model));
+                    const providerGroups = catalogue.map(pr => {
+                        const modelRows = (pr.models || []).map(m => {
+                            const key = m.provider + '::' + m.model;
+                            const checked = mapped.has(key);
+                            const disabled = !pr.enabled || !m.enabled;
+                            return '<label class="service-model' + (disabled ? ' is-disabled' : '') + '">' +
+                                '<input type="checkbox" data-ay-service-model="' + esc(svcRow.service) + '" value="' + esc(key) + '"' +
+                                (checked ? ' checked' : '') + '>' +
+                                '<span class="service-model-copy"><strong>' + esc(m.alias || m.model) + '</strong>' +
+                                '<small class="mono">' + esc(m.model) + '</small></span>' +
+                                (disabled ? '<span class="tag amber">Disabled</span>' : '') +
+                                '</label>';
+                        }).join('');
+
+                        return '<section class="service-provider">' +
+                            '<div class="service-provider-head"><strong>' + esc(pr.id) + '</strong>' +
+                            '<span class="tag ' + (pr.enabled ? 'green' : 'amber') + '">' + (pr.enabled ? 'Enabled' : 'Disabled') + '</span></div>' +
+                            (modelRows || '<div class="service-provider-empty">No models registered for this provider.</div>') +
+                            '</section>';
+                    }).join('');
+
+                    const mappedSummary = (svcRow.models || []).map(m =>
+                        '<span class="tag green">' + esc(m.provider) + ' / ' + esc(m.alias || m.model) + '</span>'
+                    ).join('') || '<span class="muted">No models mapped — chat-completion fallback remains available.</span>';
+
+                    return '<article class="panel service-card">' +
+                        '<div class="panel-head service-card-head"><div class="service-card-heading">' +
+                        '<div class="panel-title">' + esc(svcRow.service) + '</div>' +
+                        '<div class="service-mapped-count">' + mapped.size + ' mapped</div></div>' +
+                        '<button class="btn green small" data-ay-service-save="' + esc(svcRow.service) + '">Save mapping</button></div>' +
+                        '<div class="panel-body">' +
+                        '<div class="service-current"><span class="service-section-label">CURRENT MAPPING</span><div class="pill-row">' + mappedSummary + '</div></div>' +
+                        '<div class="service-section-label provider-section-label">AVAILABLE PROVIDER MODELS</div>' +
+                        '<div class="service-provider-grid">' + (providerGroups || '<div class="empty">No provider models available. Add or sync a provider first.</div>') + '</div>' +
+                        '</div></article>';
+                }).join('');
+
+                $$('[data-ay-service-save]').forEach(b => {
+                    b.onclick = () => aySaveService(b.dataset.ayServiceSave, services);
+                });
+            } catch (e) {
+                box.innerHTML = '<div class="panel"><div class="notice">Could not load service mappings: ' + esc(e.message) + '</div></div>';
+            }
+        }
+        async function aySaveService(service, services) {
+            const current = new Set(((services.find(x => x.service === service) || {}).models || []).map(m => m.provider + '::' + m.model));
+            const wanted = new Set($$('[data-ay-service-model]').filter(i => i.dataset.ayServiceModel === service && i.checked).map(i => i.value));
+            try {
+                for (const key of wanted) {
+                    if (!current.has(key)) {
+                        const [provider, model] = key.split('::');
+                        await api('/api/admin/services/' + encodeURIComponent(service) + '/models', { method: 'POST', body: JSON.stringify({ provider, model }) });
+                    }
+                }
+                for (const key of current) {
+                    if (!wanted.has(key)) {
+                        const [provider, model] = key.split('::');
+                        await api('/api/admin/services/' + encodeURIComponent(service) + '/models', { method: 'DELETE', body: JSON.stringify({ provider, model }) });
+                    }
+                }
+                toast(service + ' mapping saved');
+                await loadAyServices();
+            } catch (e) { toast('Mapping failed: ' + e.message); }
+        }
+
+        // Agents: map any agent to a specific provider model (DB write).
+        async function loadAyAgents() {
+            const box = $('#ayAgentsBox'); if (!box) return;
+            box.innerHTML = 'Loading…';
+            try {
+                const [catalogue, body] = await Promise.all([ayLoadCatalogue(), api('/api/admin/agents')]);
+                const options = catalogue.flatMap(pr => (pr.models || []).map(m =>
+                    '<option value="' + esc(m.model) + '">' + esc(pr.id) + ' / ' + esc(m.alias || m.model) + ' (' + esc(m.model) + ')</option>')).join('');
+                box.innerHTML = '<div class="table-wrap" style="border:0"><table><thead><tr><th>AGENT</th><th>ALIAS</th><th>CURRENT MODEL</th><th>MAP TO MODEL</th><th>ACTION</th></tr></thead><tbody>' +
+                    (body.agents || []).map(a =>
+                        '<tr><td><div class="item-name">' + esc(a.name || a.id) + '</div><div class="item-sub">' + esc(a.id) + '</div></td>' +
+                        '<td>' + esc(a.alias || '—') + '</td><td class="mono">' + esc(a.model || '—') + '</td>' +
+                        '<td><select class="field" id="ay-agent-model-' + esc(a.id) + '">' + options + '</select></td>' +
+                        '<td><button class="btn small green" data-ay-agent-save="' + esc(a.id) + '">Save</button></td></tr>').join('') +
+                    '</tbody></table></div>';
+                for (const a of body.agents || []) {
+                    const sel = document.getElementById('ay-agent-model-' + a.id);
+                    if (sel && [...sel.options].some(o => o.value === a.model)) sel.value = a.model;
+                }
+                $$('[data-ay-agent-save]').forEach(b => b.onclick = async () => {
+                    const sel = document.getElementById('ay-agent-model-' + b.dataset.ayAgentSave);
+                    try {
+                        await api('/api/admin/agents', { method: 'POST', body: JSON.stringify({ id: b.dataset.ayAgentSave, model: sel.value }) });
+                        toast('Agent model saved — next chat uses it');
+                        await loadAyAgents();
+                    } catch (e) { toast('Agent save failed: ' + e.message); }
+                });
+            } catch (e) { box.innerHTML = 'Failed: ' + esc(e.message); }
+        }
+
+        // Connectors: status, connect/disconnect, who uses which.
+        const AY_CONNECTOR_FIELDS = {
+            'facebook-ads': ['accessToken', 'adAccountId'],
+            messenger: ['pageAccessToken', 'pageId', 'verifyToken', 'appSecret'],
+            whatsapp: ['accessToken', 'phoneNumberId', 'verifyToken', 'appSecret'],
+        };
+        async function loadAyConnectors() {
+            const box = $('#ayConnectorsBox'); if (!box) return;
+            box.innerHTML = 'Loading…';
+            try {
+                const [list, usage] = await Promise.all([
+                    api('/api/admin/connectors'), api('/api/admin/connector-usage'),
+                ]);
+                const cards = (list.connectors || []).map(c => {
+                    const fields = AY_CONNECTOR_FIELDS[c.name] || [];
+                    return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
+                        '<div class="panel-title">' + esc(c.name) + '</div>' +
+                        '<div class="item-sub">' + (c.connected ? 'Connected (shared/admin)' : 'Not connected') +
+                        (c.updatedAt ? ' · updated ' + esc(new Date(c.updatedAt).toLocaleString()) : '') + '</div></div>' +
+                        (c.connected ? '<button class="btn small danger" data-ay-conn-disconnect="' + esc(c.name) + '">Disconnect</button>' : '') +
+                        '</div><div class="panel-body"><div class="form-grid">' +
+                        fields.map(f => '<div class="form-row"><label>' + esc(f) + '</label><input class="field" type="password" autocomplete="off" id="ay-conn-' + esc(c.name) + '-' + esc(f) + '"></div>').join('') +
+                        '</div><button class="btn green small" data-ay-conn-connect="' + esc(c.name) + '">Connect</button></div></div>';
+                }).join('');
+                const usageRows = (usage.usage || []).map(u =>
+                    '<tr><td>' + esc(u.connector) + '</td><td>' + esc(u.scope) + '</td><td>' +
+                    esc(u.userName || '') + (u.userEmail ? ' (' + esc(u.userEmail) + ')' : '') + '</td><td>' +
+                    (u.connected ? 'Connected' : 'Not connected') + '</td><td>' +
+                    (u.updatedAt ? esc(new Date(u.updatedAt).toLocaleString()) : '—') + '</td></tr>').join('') ||
+                    '<tr><td colspan="5" class="muted">No connector configs yet</td></tr>';
+                const auditRows = (usage.audit || []).map(a =>
+                    '<tr><td>' + esc(a.connector) + '</td><td>' + esc(a.userId || 'admin') + '</td><td>' + esc(String(a.calls)) + '</td><td>' +
+                    (a.lastAt ? esc(new Date(a.lastAt).toLocaleString()) : '—') + '</td></tr>').join('') ||
+                    '<tr><td colspan="4" class="muted">No connector calls yet</td></tr>';
+                box.innerHTML = cards +
+                    '<div class="panel"><div class="panel-head"><div class="panel-title">Who uses which connector</div></div>' +
+                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>CONNECTOR</th><th>SCOPE</th><th>USER</th><th>STATUS</th><th>UPDATED</th></tr></thead><tbody>' + usageRows + '</tbody></table></div>' +
+                    '<div class="panel-head"><div class="panel-title">Call audit (counts only)</div></div>' +
+                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>CONNECTOR</th><th>USER ID</th><th>CALLS</th><th>LAST</th></tr></thead><tbody>' + auditRows + '</tbody></table></div></div>';
+                $$('[data-ay-conn-connect]').forEach(b => b.onclick = async () => {
+                    const name = b.dataset.ayConnConnect;
+                    const credentials = {};
+                    for (const f of AY_CONNECTOR_FIELDS[name] || []) {
+                        const el = document.getElementById('ay-conn-' + name + '-' + f);
+                        if (el && el.value.trim()) credentials[f] = el.value.trim();
+                    }
+                    try {
+                        await api('/api/admin/connectors/' + encodeURIComponent(name) + '/connect', { method: 'POST', body: JSON.stringify({ credentials }) });
+                        toast(name + ' connected');
+                        await loadAyConnectors();
+                    } catch (e) { toast('Connect failed: ' + e.message); }
+                });
+                $$('[data-ay-conn-disconnect]').forEach(b => b.onclick = async () => {
+                    if (!window.confirm('Disconnect ' + b.dataset.ayConnDisconnect + '?')) return;
+                    try {
+                        await api('/api/admin/connectors/' + encodeURIComponent(b.dataset.ayConnDisconnect) + '/disconnect', { method: 'DELETE' });
+                        toast('Disconnected');
+                        await loadAyConnectors();
+                    } catch (e) { toast('Disconnect failed: ' + e.message); }
+                });
+            } catch (e) { box.innerHTML = 'Failed: ' + esc(e.message); }
+        }
+
+        // Conversations: sessions grouped by user, view + delete.
+        async function loadAyConversations() {
+            const box = $('#ayConversationsBox'); if (!box) return;
+            box.innerHTML = 'Loading…';
+            try {
+                const body = await api('/api/admin/sessions');
+                box.innerHTML = (body.users || []).map(g =>
+                    '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
+                    '<div class="panel-title">' + esc(g.user.name) + ' (' + esc(g.user.role) + ')</div>' +
+                    '<div class="item-sub">' + esc(g.user.email || g.user.id) + ' · ' +
+                    g.loginSessions.filter(x => x.active).length + ' active login session(s) · ' +
+                    g.connectSessions.length + ' connect session(s) · ' +
+                    g.conversations.length + ' conversation(s)</div></div></div>' +
+                    '<div class="panel-body">' +
+                    (g.conversations.length ? g.conversations.map(c =>
+                        '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border,#333)">' +
+                        '<div><div class="item-name">' + esc(c.title || 'Untitled') + '</div>' +
+                        '<div class="item-sub">' + esc(c.id) + ' · ' + c.messageCount + ' messages · updated ' +
+                        esc(new Date(c.updatedAt).toLocaleString()) + '</div></div>' +
+                        '<div class="row-actions"><button class="btn small" data-ay-conv-view="' + esc(c.id) + '">View</button>' +
+                        '<button class="btn small danger" data-ay-conv-delete="' + esc(c.id) + '">Delete</button></div></div>').join('')
+                        : '<div class="muted">No conversations</div>') +
+                    '</div></div>').join('') || '<div class="muted">No users</div>';
+                $$('[data-ay-conv-view]').forEach(b => b.onclick = async () => {
+                    try {
+                        const out = await api('/api/admin/conversations/' + encodeURIComponent(b.dataset.ayConvView));
+                        openModal('Conversation — ' + (out.conversation.title || out.conversation.id),
+                            '<div style="max-height:55vh;overflow:auto">' +
+                            (out.messages || []).map(m => '<p><strong>' + esc(m.role) + ':</strong> ' + esc(m.content) + '</p>').join('') +
+                            '</div>', []);
+                    } catch (e) { toast('View failed: ' + e.message); }
+                });
+                $$('[data-ay-conv-delete]').forEach(b => b.onclick = async () => {
+                    if (!window.confirm('Delete this conversation?')) return;
+                    try {
+                        await api('/api/admin/conversations/' + encodeURIComponent(b.dataset.ayConvDelete), { method: 'DELETE' });
+                        toast('Conversation deleted');
+                        await loadAyConversations();
+                    } catch (e) { toast('Delete failed: ' + e.message); }
+                });
+            } catch (e) { box.innerHTML = 'Failed: ' + esc(e.message); }
+        }
+
+        const AY_LOADERS = {
+            services: loadAyServices, agents: loadAyAgents,
+            connectors: loadAyConnectors, conversations: loadAyConversations,
+        };
+        $$('[data-ay-view]').forEach(b => b.addEventListener('click', () => {
+            const view = b.dataset.ayView;
+            if (typeof go === 'function') go(view);
+            else {
+                $$('.view').forEach(x => x.classList.toggle('active', x.id === 'view-' + view));
+                $$('.nav').forEach(x => x.classList.toggle('active', x.dataset.view === view || x.dataset.ayView === view));
+            }
+            AY_LOADERS[view]().catch(e => toast('Load failed: ' + e.message));
+        }));
+        ayCheckDefaultPassword();
+    </script>
+</body>
+</html>

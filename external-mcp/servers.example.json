@@ -1,0 +1,63 @@
+{
+  "_comment": "Local MCP servers run as stdio children of the gateway. Remote entries may use transport:http with a url.",
+  "_security": "Local scripts are spawned by external-mcp.js and die with the gateway. Facebook Ads stays disabled until credentials are configured.",
+  "servers": [
+    {
+      "name": "ocr",
+      "transport": "stdio",
+      "enabled": true,
+      "autoConnect": true,
+      "local": true,
+      "script": "external-mcp/ocr-mcp.js",
+      "note": "OCR tool — image text extraction via Tesseract."
+    },
+    {
+      "name": "screen-recorder",
+      "transport": "stdio",
+      "enabled": true,
+      "autoConnect": true,
+      "local": true,
+      "script": "external-mcp/screen-recorder-mcp.js",
+      "note": "Screen recorder — screenshot + video recording via ffmpeg."
+    },
+    {
+      "name": "tts",
+      "transport": "stdio",
+      "enabled": true,
+      "autoConnect": true,
+      "local": true,
+      "script": "external-mcp/tts-mcp.js",
+      "note": "TTS — text to speech (Edge TTS) + playback via ffplay."
+    },
+    {
+      "name": "facebook-ads",
+      "transport": "stdio",
+      "enabled": false,
+      "autoConnect": true,
+      "local": true,
+      "script": "external-mcp/facebook-ads-mcp.js",
+      "note": "Facebook Ads — 29 tools. Needs FB credentials; left disabled until configured."
+    },
+    {
+      "name": "public-api",
+      "transport": "stdio",
+      "enabled": true,
+      "autoConnect": true,
+      "local": true,
+      "script": "external-mcp/public-api-mcp.js",
+      "note": "Public APIs (StackOverflow et al.) — 31 tools."
+    },
+    {
+      "name": "universal-adapter",
+      "transport": "stdio",
+      "enabled": true,
+      "autoConnect": true,
+      "local": true,
+      "script": "universal-adapter/index.js",
+      "args": [
+        "--stdio"
+      ],
+      "note": "Universal transport adapter — stdio mode. Serves its own 9 sandboxed tools plus tools pulled from the main server."
+    }
+  ]
+}

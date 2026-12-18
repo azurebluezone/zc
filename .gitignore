@@ -1,0 +1,64 @@
+# ── গোপনীয়তা: কখনও push করো না ──
+.env
+.env.*
+!.env.example
+*.env
+*.bak
+*.bak-*
+sahon.zip
+
+# ── রান-টাইম ডেটা (লোকালেই তৈরি হয়) ──
+.verify/
+
+# dist/ is a generated artifact and may contain a copied .env (secrets).
+dist/
+data/
+logs/
+cache/
+locks/
+.zombiecoder/
+.zombie/
+.missionbarisal/
+node_modules/
+# symlinked node_modules (dir pattern misses symlinks — they are files to git)
+node_modules
+*.log
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sock
+
+# ── এক্সটার্নাল MCP লোকাল কনফিগ (টোকেন থাকতে পারে) ──
+external mcp/servers.json
+
+# ── এডিটর/OS ──
+.vscode/
+.DS_Store
+*.swp
+!registry.db
+!skills/skills.db
+
+# ── অপ্রয়োজনীয় ফাইল আশ্রয় (কখনও ট্র্যাক/পুশ হবে না) ──
+tests/Unnecessary/
+unnecessary/
+*.zip
+
+# cleanup added
+dist/
+*.bak
+*.bak-*
+*~
+*.orig
+*.old
+*.swp
+*.swo
+__pycache__/
+*.pyc
+.mcp.json
+
+# local-only identity and generated artifacts
+identity.json
+analysis.html
+project-analysis.html
+tmp/

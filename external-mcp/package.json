@@ -1,0 +1,16 @@
+{
+  "name": "mission-barisal-external-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency local MCP tool servers for Mission Barisal: OCR, screen recorder, TTS, Facebook Ads and Public APIs. Local servers speak stdio; HTTP mode stays available for standalone use.",
+  "private": true,
+  "scripts": {
+    "ocr": "node ocr-mcp.js",
+    "screen": "node screen-recorder-mcp.js",
+    "tts": "node tts-mcp.js",
+    "ads": "node facebook-ads-mcp.js",
+    "public": "node public-api-mcp.js"
+  },
+  "keywords": ["mcp", "model-context-protocol", "mission-barisal", "tools"],
+  "license": "MIT",
+  "dependencies": {}
+}

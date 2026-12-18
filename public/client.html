@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html class="h-full" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ZombieCoder — connected clients</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #fafafa;
+    color: #18181b;
+  }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 20px; color: #52525b; font-size: 14px; }
+  form { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  input, button {
+    font: inherit;
+    padding: 8px 10px;
+    border: 1px solid #d4d4d8;
+    border-radius: 6px;
+    background: #fff;
+  }
+  button { cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e4e4e7; }
+  th { color: #52525b; font-weight: 600; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #e4e4e7; }
+  .pill.ok { background: #dcfce7; color: #166534; }
+  .pill.down { background: #fee2e2; color: #991b1b; }
+  .note { color: #71717a; font-size: 13px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>Connected MCP clients</h1>
+<p class="lead">Reads <code class="mono">GET /api/mcp-clients</code> with your own credential. The key stays in this browser tab; nothing is written to the server.</p>
+<form id="auth">
+  <input id="key" type="password" placeholder="x-api-key" autocomplete="off" required/>
+  <button type="submit">Load</button>
+</form>
+<table>
+  <thead><tr><th>NAME</th><th>TRANSPORT</th><th>STATUS</th><th>TOOLS</th><th>LAST SEEN</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="5" class="note">Not loaded yet.</td></tr></tbody>
+</table>
+<p class="note" id="note">A remote server's URL is scrubbed by the server (user, password and query are removed) before it reaches this page.</p>
+<script>
+(function () {
+  var keyInput = document.getElementById("key");
+  var rows = document.getElementById("rows");
+  var note = document.getElementById("note");
+
+  function cell(text, className) {
+    var td = document.createElement("td");
+    td.textContent = text === undefined || text === null || text === "" ? "—" : String(text);
+    if (className) td.className = className;
+    return td;
+  }
+
+  function pill(status) {
+    var td = document.createElement("td");
+    var span = document.createElement("span");
+    span.className = "pill" + (status === "connected" ? " ok" : status ? " down" : "");
+    span.textContent = status || "unknown";
+    td.appendChild(span);
+    return td;
+  }
+
+  function render(servers) {
+    rows.textContent = "";
+    if (!servers.length) {
+      var tr = document.createElement("tr");
+      var td = document.createElement("td");
+      td.colSpan = 5;
+      td.className = "note";
+      td.textContent = "No MCP server is connected.";
+      tr.appendChild(td);
+      rows.appendChild(tr);
+      return;
+    }
+    servers.forEach(function (server) {
+      var tr = document.createElement("tr");
+      tr.appendChild(cell(server.name, "mono"));
+      tr.appendChild(cell(server.transport));
+      tr.appendChild(pill(server.status));
+      tr.appendChild(cell(Array.isArray(server.tools) ? server.tools.length : server.tools));
+      tr.appendChild(cell(server.lastSeen ? new Date(server.lastSeen).toISOString() : ""));
+      rows.appendChild(tr);
+    });
+  }
+
+  document.getElementById("auth").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var key = keyInput.value.trim();
+    if (!key) return;
+    note.textContent = "Loading …";
+    fetch("/api/mcp-clients", { headers: { "x-api-key": key } })
+      .then(function (res) { return res.json().then(function (body) { return { status: res.status, body: body }; }); })
+      .then(function (out) {
+        if (out.status !== 200) {
+          note.textContent = "Refused: " + (out.body && (out.body.error || out.body.reason) || out.status);
+          return;
+        }
+        render(Array.isArray(out.body.servers) ? out.body.servers : []);
+        note.textContent = "Loaded " + (out.body.servers || []).length + " server(s).";
+      })
+      .catch(function (error) { note.textContent = "Request failed: " + error.message; });
+  });
+})();
+</script>
+</body>
+</html>

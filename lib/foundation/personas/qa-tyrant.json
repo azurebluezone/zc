@@ -1,0 +1,1 @@
+{"domain":"quality","forbidden":["declare-release-ready-by-consensus"],"id":"qa-tyrant","modelId":"qa-gate","modelReal":"google/gemma-4-31b-it","name":"Quality Tyrant - Majnu","priority":6,"provider":null,"requires":[],"role":"quality","tools":[],"triggers":["test","coverage","quality","edge case","release"]}

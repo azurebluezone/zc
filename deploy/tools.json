@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "_comment": "Optional standalone HTTP tool hosts rendered by scripts/caddy-render.js. Local MCP servers are stdio children of the gateway and need no site here.",
+  "tools": []
+}
