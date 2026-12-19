@@ -1540,7 +1540,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel-head">
 <div>
 <div class="panel-title">Per-model performance</div>
-
+<div class="sub" id="modelStatsSummary">—</div>
 </div>
 <select class="select" id="modelStatsWindow" style="min-width:130px">
 <option value="3600000">Last hour</option>
@@ -2113,7 +2113,7 @@ td { font-size:12.5px; line-height:1.5; }
                 const st = /^\d+$/.test(String(r.status || '')) ? Number(r.status) : (r.status ? 0 : 200);
                 return { request_id: 'req-' + r.id, model_id: r.model || '', provider_id: r.provider || '', status: st, error_code: st === 0 ? String(r.status || '') : '', ts: r.at || '', duration_ms: r.ms || 0, stream: false, route: r.route || '', agent: r.agent || '', user_id: r.user_id || '' };
             });
-            renderRequests(); renderActivity(); renderDashboard();
+            renderLogs(); renderActivity(); renderDashboard();
         }
 
         async function loadSessions() {
